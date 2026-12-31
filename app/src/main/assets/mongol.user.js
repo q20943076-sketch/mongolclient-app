@@ -1499,7 +1499,7 @@
             '    }',
             '  } catch (e) {}',
             '  return new __mcRequest(input, init);',
-            '},',
+            '};',
             'var Module = { wasmBinary: MC_WBYTES() };',
             'var StockfishOptions = { wasmBinary: MC_WBYTES() };',
             code
