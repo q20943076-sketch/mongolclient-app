@@ -2045,3 +2045,69 @@
   }
   init();
 })();
+/* ---------- Mobile compact patch (v2.4.1) ---------- */
+(function () {
+  if (document.getElementById('mongol-mobile')) return;
+  const css = `
+  /* глушим font boosting / системное масштабирование текста */
+  #noir-root, #noir-root * { -webkit-text-size-adjust:none !important; text-size-adjust:none !important; }
+
+  @media (max-width: 680px) {
+    /* окно на весь экран */
+    #win { width:100vw; height:100vh; height:100dvh; border-radius:0; animation:none; }
+    .w-head { height:46px; flex-basis:46px; padding:0 46px; }
+    .w-title { font-size:11px; letter-spacing:.1em; }
+    #w-close { width:30px; height:30px; font-size:19px; right:8px; }
+
+    /* лаунчер уходит ПОД окно (окно фуллскрин его закрывает) */
+    #launcher { z-index:9999; width:46px; height:46px; }
+
+    /* сайдбар -> горизонтальные табы под шапкой */
+    .w-body { flex-direction:column; }
+    .sidebar { width:100%; flex:0 0 auto; flex-direction:row; height:44px; padding:4px 6px; gap:4px;
+               border-right:none; border-bottom:1px solid var(--border); overflow-x:auto; }
+    .nav { flex:1 1 0; height:36px; min-width:0; padding:0 4px; gap:5px; justify-content:center; font-size:10.5px; }
+    .nav svg { width:14px; height:14px; flex:0 0 14px; }
+    .nav.active::before { left:8px; right:8px; top:auto; bottom:-4px; width:auto; height:2px; border-radius:2px; }
+
+    /* компактный контент */
+    .main { padding:10px 12px 16px; overscroll-behavior:contain; -webkit-tap-highlight-color:transparent; }
+    .sec h3 { font-size:14px; margin:0 0 10px; }
+    .group { padding:10px 10px 2px; border-radius:10px; margin-bottom:10px; }
+    .group-title { font-size:10px; margin:0 0 4px; }
+    .fld { gap:4px; margin-bottom:10px; font-size:10.5px; }
+    .fld > span { white-space:normal; }
+    .fld input, .fld select { height:36px; font-size:12.5px; padding:0 10px; }
+    .fld select { background-position:calc(100% - 15px) 15px, calc(100% - 10px) 15px; }
+    .fld textarea { min-height:110px; padding:8px 10px; font-size:11.5px; line-height:1.5; }
+    .row { gap:8px; }
+    .btn { height:36px; padding:0 12px; font-size:12px; border-radius:8px; }
+    .seg { padding:3px; border-radius:9px; }
+    .seg .btn { height:30px; font-size:11.5px; }
+    .toggle-row { flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+    .toggle-row .btn { flex:1 1 calc(50% - 4px); min-width:0; }
+    .status { padding:8px 10px; font-size:11.5px; }
+    .hint { font-size:10.5px; margin-top:8px; }
+    .color-grid { gap:8px; margin-bottom:6px; }
+    .color-item { height:38px; }
+    #lock-box { margin-top:5vh; max-width:none; }
+    #savebar { padding:10px 12px; }
+    #bar-close, #bar-save { height:36px; padding:0 14px; font-size:12px; }
+    #toast { bottom:18px; font-size:12px; max-width:92vw; }
+
+    /* аккаунты компактнее */
+    .acct-elos { gap:6px; margin-top:10px; }
+    .acct-elo { padding:7px 8px; border-radius:9px; }
+    .acct-elo b { font-size:9px; }
+    .acct-elo i { font-size:14px; }
+    .acct-ava { width:44px; height:44px; flex-basis:44px; font-size:16px; }
+    .acct-ava.sm { width:34px; height:34px; flex-basis:34px; font-size:13px; }
+    .acct-name { font-size:13px; }
+    .acct-modal { padding:14px; border-radius:12px; }
+  }
+  `;
+  const st = document.createElement('style');
+  st.id = 'mongol-mobile';
+  st.textContent = css;
+  (document.head || document.documentElement).appendChild(st);
+})();
