@@ -1467,8 +1467,10 @@
             if (!b64 || b64.length < 100) b64 = null;
           }
         } catch (e) {}
+        const dir = ver.url.slice(0, ver.url.lastIndexOf('/') + 1);
         if (b64) {
           workerCode = [
+            'var MC_DIR = ' + JSON.stringify(dir) + ';',
             'var MC_W=' + JSON.stringify(b64) + ';',
             'var MC_BYTES = null;',
             'function MC_WBYTES() {',
@@ -1483,9 +1485,12 @@
             'var __mcFetch = self.fetch;',
             'self.fetch = function (input, init) {',
             '  try {',
-            '    var u = (typeof input === "string") ? input : ((input && input.url) || "");',
+            '    var u = (typeof input === "string") ? input : ((input && input.url) || String(input || ""));',
             '    if (u.indexOf(".wasm") >= 0) {',
             '      return Promise.resolve(new Response(new Blob([MC_WBYTES()], { type: "application/wasm" })));',
+            '    }',
+            '    if (u && u.indexOf("://") < 0 && u.indexOf("blob:") !== 0 && u.indexOf("data:") !== 0) {',
+            '      return __mcFetch(new URL(u, MC_DIR).href, init);',
             '    }',
             '  } catch (e) {}',
             '  return __mcFetch(input, init);',
@@ -1497,6 +1502,9 @@
             '    if (u.indexOf(".wasm") >= 0) {',
             '      return new __mcRequest(URL.createObjectURL(new Blob([MC_WBYTES()], { type: "application/wasm" })), init);',
             '    }',
+            '    if (u && u.indexOf("://") < 0) {',
+            '      return new __mcRequest(new URL(u, MC_DIR).href, init);',
+            '    }',
             '  } catch (e) {}',
             '  return new __mcRequest(input, init);',
             '};',
@@ -1505,7 +1513,6 @@
             code
           ].join(String.fromCharCode(10));
         } else {
-          const dir = ver.url.slice(0, ver.url.lastIndexOf('/') + 1);
           workerCode = ['var Module = { locateFile: function (f) { return ' + JSON.stringify(dir) + ' + f; } }', 'importScripts(' + JSON.stringify(ver.url) + ');'].join(String.fromCharCode(10));
         }
       }
