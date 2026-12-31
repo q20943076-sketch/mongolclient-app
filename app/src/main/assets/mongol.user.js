@@ -14,10 +14,11 @@
 (function () {
   'use strict';
 
-  const FREE_KEYS = new Set(Array.from({ length: 100 }, (_, i) => 'MGL-NY26-' + String(i + 1).padStart(4, '0')));
-  const PRO_KEYS = new Set(Array.from({ length: 50 }, (_, i) => 'MGL-PRO26-' + String(i + 1).padStart(4, '0')));
+    const FREE_KEYS = new Set(["MGL-CNT-KQ77KW8M","MGL-CNT-YHYKTJUX","MGL-CNT-J27ZHH9Q","MGL-CNT-7UR8XSDE","MGL-CNT-5RUV8C37","MGL-CNT-DHJHK6LT","MGL-CNT-FMBXF55L","MGL-CNT-DMV94Q6A","MGL-CNT-Z5A2DNML","MGL-CNT-CC4W6LCC","MGL-CNT-2ECZQTHV","MGL-CNT-3Q7GHYB9","MGL-CNT-6QCYP7K9","MGL-CNT-6YT6WMY6","MGL-CNT-PQGGJS3F","MGL-CNT-V8LU7JF5","MGL-CNT-XV8YTJRZ","MGL-CNT-TX6RLT68","MGL-CNT-ZRMP7XPG","MGL-CNT-9RCXDG9G","MGL-CNT-38XSNH3D","MGL-CNT-VXZFLQ73","MGL-CNT-3LYZC4QQ","MGL-CNT-RAEYALQB","MGL-CNT-3SGX5PVH","MGL-CNT-HMJ543AD","MGL-CNT-478GPQY4","MGL-CNT-2DU2DTZH","MGL-CNT-CKKT233A","MGL-CNT-T22YE7TV","MGL-CNT-KKJ5FVRM","MGL-CNT-FX77AU9G","MGL-CNT-GRDLJUYR","MGL-CNT-NAV2396Q","MGL-CNT-XLV8F5QU","MGL-CNT-2QQEKLJS","MGL-CNT-XG45RPAK","MGL-CNT-VVJXQW86","MGL-CNT-Q3KXGZLV","MGL-CNT-FFK9Z6XF","MGL-CNT-8DQPFD49","MGL-CNT-XTETTMTH","MGL-CNT-D9QQX8BM","MGL-CNT-HA7LUQ8R","MGL-CNT-D7VF8WP2","MGL-CNT-EHW864PG","MGL-CNT-RYSADA9W","MGL-CNT-QXFBGWTL","MGL-CNT-W89F788T","MGL-CNT-RHHD7FQX"]);
+  const PRO_KEYS = new Set(["MGL-CNT-5HDQSDQL","MGL-CNT-EZQXP5YZ","MGL-CNT-GLCBSGW3","MGL-CNT-VJ6DE2LS","MGL-CNT-WCBGGGGE","MGL-CNT-5WSP2Z9P","MGL-CNT-R5P7CEMR","MGL-CNT-6AQP3K9C","MGL-CNT-5UT8VJTU","MGL-CNT-NBU9UH3Y","MGL-CNT-5JYF4WVZ","MGL-CNT-FXZ7W46N","MGL-CNT-ZVK9L33E","MGL-CNT-CWK2PQX8","MGL-CNT-9XCFVCSQ","MGL-CNT-FV8J4SWY","MGL-CNT-LNY4S3V9","MGL-CNT-D37A24UB","MGL-CNT-VVNWGSDP","MGL-CNT-43RRFXJ6","MGL-CNT-9T2JJ2YP","MGL-CNT-UPDG7WLZ","MGL-CNT-HKVDYKAC","MGL-CNT-67A7XW4W","MGL-CNT-CT92LXAW","MGL-CNT-FNCQT3SV","MGL-CNT-5R9T5STC","MGL-CNT-AWDLK9TU","MGL-CNT-JNAYJJS8","MGL-CNT-DGLXE4LW","MGL-CNT-DM2MM6H4","MGL-CNT-QP8CV74C","MGL-CNT-5SE5BZK9","MGL-CNT-HYLMVNK6","MGL-CNT-BW8P2AMH","MGL-CNT-TM28EXUR","MGL-CNT-MHMA7NEH","MGL-CNT-L7MA393C","MGL-CNT-7M5SEET3","MGL-CNT-LTAPL4LJ","MGL-CNT-6PC9T9DY","MGL-CNT-Y6J883Y4","MGL-CNT-DM7P498D","MGL-CNT-N3QFPKLT","MGL-CNT-5GPAV8BT","MGL-CNT-BLMA2A4P","MGL-CNT-LH275HHC","MGL-CNT-4TZAPWZL","MGL-CNT-GDG87JDN","MGL-CNT-2K44KBLY"]);
   const VALID_KEYS = new Set([...FREE_KEYS, ...PRO_KEYS]);
-  const planOf = (k) => (String(k || '').indexOf('MGL-PRO26') === 0 ? 'pro' : 'free');
+  window.__mcProKeys = PRO_KEYS;
+  const planOf = (k) => (PRO_KEYS.has(String(k || '').trim().toUpperCase()) ? 'pro' : 'free');
 
   const I18N = {
     ru: {
@@ -34,7 +35,7 @@
       language: 'Язык', theme: 'Тема', th_mono: 'Монохром (ч/б)', th_newyear: 'Новогодняя', th_noir: 'Noir', th_custom: 'Своя',
       colors: 'Свои цвета', c_bg: 'Фон', c_panel: 'Панель', c_border: 'Рамка', c_text: 'Текст', c_accent: 'Акцент',
       save: 'Сохранить', close: 'Закрыть', saved: 'Сохранено', unsaved: 'Есть несохранённые изменения',
-      lic_title: 'Ключ доступа', lic_ph: 'MGL-NY26-0001', lic_btn: 'Активировать', lic_change: 'Сменить ключ',
+      lic_title: 'Ключ доступа', lic_ph: 'MGL-CNT-XXXXXXXX', lic_btn: 'Активировать', lic_change: 'Сменить ключ',
       lic_wait: 'Введите ключ доступа', lic_ok: 'Ключ активирован: ', lic_bad: 'Неверный ключ',
       ready: 'Готов', hint: 'Твой ход — 1 стрелка, ход соперника — 3 вероятных ответа.',
       show_key: 'Показать ключ', hide_key: 'Скрыть ключ',
@@ -69,7 +70,7 @@
       language: 'Language', theme: 'Theme', th_mono: 'Monochrome (B/W)', th_newyear: 'New Year', th_noir: 'Noir', th_custom: 'Custom',
       colors: 'Custom colors', c_bg: 'Background', c_panel: 'Panel', c_border: 'Border', c_text: 'Text', c_accent: 'Accent',
       save: 'Save', close: 'Close', saved: 'Saved', unsaved: 'Unsaved changes',
-      lic_title: 'Access key', lic_ph: 'MGL-NY26-0001', lic_btn: 'Activate', lic_change: 'Change key',
+      lic_title: 'Access key', lic_ph: 'MGL-CNT-XXXXXXXX', lic_btn: 'Activate', lic_change: 'Change key',
       lic_wait: 'Enter access key', lic_ok: 'Key activated: ', lic_bad: 'Invalid key',
       ready: 'Ready', hint: 'Your move — 1 arrow, opponent move — 3 probable replies.',
       show_key: 'Show key', hide_key: 'Hide key',
@@ -1993,7 +1994,7 @@
     let plan = S.plan;
     try {
       const lk = String(localStorage.getItem('mongolclient_license') || '').trim().toUpperCase();
-      plan = (lk.indexOf('MGL-PRO26') === 0) ? 'pro' : 'free';
+      plan = (PRO_KEYS.has(lk)) ? 'pro' : 'free';
     } catch (e) {}
     g.hidden = plan === 'pro';
   }
@@ -2401,7 +2402,7 @@
   function isPro() {
     try {
       const k = String(localStorage.getItem('mongolclient_license') || '').trim().toUpperCase();
-      return k.indexOf('MGL-PRO26') === 0;
+      return !!(window.__mcProKeys && window.__mcProKeys.has(k));
     } catch (e) { return false; }
   }
   function refreshPlan() {
