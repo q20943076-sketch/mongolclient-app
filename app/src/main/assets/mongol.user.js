@@ -750,6 +750,7 @@
       st.textContent = ok ? t('lic_ok') + S.license : t('lic_wait');
       st.className = 'status' + (ok ? ' ok' : '');
     }
+    try { planGate(); } catch (e) {}
   }
   function tryActivateKey() {
     const inp = $('lic-key'); if (!inp) return;
@@ -1780,7 +1781,7 @@
     const root = $('noir-root'); if (!root) return;
     root.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.getAttribute('data-sec') === name));
     root.querySelectorAll('.sec').forEach(s => s.classList.toggle('active', s.id === 'sec-' + name));
-    if (name === 'accounts') refreshProfiles(false);
+    if (name === 'accounts') { try { planGate(); } catch (e) {} try { renderAccounts(); } catch (e) {} refreshProfiles(false); }
   }
   function bindUI() {
     const root = $('noir-root'); if (!root) return;
@@ -1989,7 +1990,12 @@
     }
     const T = { 'gate-title': 'gate_title', 'gate-text': 'gate_text', 'gate-sub': 'gate_sub' };
     for (const cls in T) { const el = g.querySelector('.' + cls); if (el) el.textContent = t(T[cls]); }
-    g.hidden = S.plan === 'pro';
+    let plan = S.plan;
+    try {
+      const lk = String(localStorage.getItem('mongolclient_license') || '').trim().toUpperCase();
+      plan = (lk.indexOf('MGL-PRO26') === 0) ? 'pro' : 'free';
+    } catch (e) {}
+    g.hidden = plan === 'pro';
   }
   function renderAccounts() {
     const hero = $('acct-current'), list = $('acct-list'), cnt = $('acct-count');
