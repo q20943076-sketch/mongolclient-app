@@ -768,6 +768,16 @@
     amoled: ['#161616', '#000000']
   };
   let skinTouched = [];
+  function mcCoordColor(pair) {
+    const lum = (h) => {
+      const x = String(h).replace('#', '');
+      if (x.length !== 6) return 128;
+      const n = parseInt(x, 16);
+      return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+    };
+    if (lum(pair[1]) < 70) return (lum(pair[0]) > 70) ? pair[0] : '#9a9a9a';
+    return pair[1];
+  }
   function applyBoardSkin(src) {
     const th = (src && src.boardTheme) || 'classic';
     const rad = Math.max(0, Math.min(40, Number((src && src.boardRadius) || 0)));
@@ -780,6 +790,10 @@
     let css = '';
     if (rad > 0) {
       css += 'wc-chess-board, chess-board, #board-single, #board-play-computer { border-radius:' + rad + 'px !important; overflow:hidden !important; }';
+    }
+    const pairNow = BOARD_THEMES[th];
+    if (pairNow) {
+      css += 'wc-chess-board [class*="coord"], wc-chess-board .coordinates { color:' + mcCoordColor(pairNow) + ' !important; opacity:0.9; }';
     }
     st.textContent = css;
     const pair = BOARD_THEMES[th];
@@ -1476,6 +1490,16 @@
             '  } catch (e) {}',
             '  return __mcFetch(input, init);',
             '};',
+            'var __mcRequest = self.Request;',
+            'self.Request = function (input, init) {',
+            '  try {',
+            '    var u = (typeof input === "string") ? input : "";',
+            '    if (u.indexOf(".wasm") >= 0) {',
+            '      return new __mcRequest(URL.createObjectURL(new Blob([MC_WBYTES()], { type: "application/wasm" })), init);',
+            '    }',
+            '  } catch (e) {}',
+            '  return new __mcRequest(input, init);',
+            '},',
             'var Module = { wasmBinary: MC_WBYTES() };',
             'var StockfishOptions = { wasmBinary: MC_WBYTES() };',
             code
