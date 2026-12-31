@@ -109,7 +109,7 @@ P.push([`      host.style.setProperty('--ring', hexMix(c.accent, c.bg, 0.35));
     }
     try { applyBoardSkin(src); } catch (e) {}
   }`]);
-P.push([`    set('c-accent', d.custom.accent);`,
+P.push([`set('c-accent', d.custom.accent);`,
 `    set('c-accent', d.custom.accent);
     set('tempo', d.tempo || 'balance');
     set('board-theme', d.boardTheme || 'classic');

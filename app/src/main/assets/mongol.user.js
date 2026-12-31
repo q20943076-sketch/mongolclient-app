@@ -51,6 +51,11 @@
       acct_login_lbl: 'Логин Chess.com', acct_pass_lbl: 'Пароль',
       acct_note: 'Пароль необязателен и нужен только для автовхода. Хранится локально в браузере открытым текстом.',
       acct_connect_btn: 'Подключить',
+      nav_ui: 'Интерфейс', sec_ui: 'Интерфейс',
+      grp_tempo: 'Темп', tempo: 'Темп игры', t_attack: 'Атака', t_balance: 'Баланс', t_defense: 'Защита',
+      threats: 'Угрозы',
+      grp_board: 'Доска', board_theme: 'Тема доски', board_radius: 'Скругление доски, px',
+      bt_classic: 'Классика', bt_nut: 'Орех', bt_lagoon: 'Лагуна', bt_graphite: 'Графит', bt_purple: 'Фиолетовый', bt_bw: 'Чёрно-белый', bt_amoled: 'Чёрно-белый (Amoled)',
       gate_title: 'Free план',
       gate_text: 'Раздел «Аккаунты» доступен только на Pro-плане. Напиши @vityamongol, чтобы улучшить план.',
       gate_cta: '@vityamongol',
@@ -86,6 +91,11 @@
       acct_login_lbl: 'Chess.com login', acct_pass_lbl: 'Password',
       acct_note: 'Password is optional and only used for auto sign-in. Stored locally in your browser as plain text.',
       acct_connect_btn: 'Connect',
+      nav_ui: 'Interface', sec_ui: 'Interface',
+      grp_tempo: 'Tempo', tempo: 'Play tempo', t_attack: 'Attack', t_balance: 'Balance', t_defense: 'Defense',
+      threats: 'Threats',
+      grp_board: 'Board', board_theme: 'Board theme', board_radius: 'Board rounding, px',
+      bt_classic: 'Classic', bt_nut: 'Walnut', bt_lagoon: 'Lagoon', bt_graphite: 'Graphite', bt_purple: 'Purple', bt_bw: 'Black & white', bt_amoled: 'Black & white (Amoled)',
       gate_title: 'Free plan',
       gate_text: 'The Accounts section is available on the Pro plan only. Message @vityamongol to upgrade.',
       gate_cta: '@vityamongol',
@@ -375,6 +385,7 @@
   const ICON_EYE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
   const ICON_USERS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3.2 2.4-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 13.9c1.8.6 3 2.2 3 4.6"/></svg>`;
 
+  const ICON_UI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 21 9.8C21 6 17 3 12 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg>`;
   const HTML = `
   <div id="snow" aria-hidden="true"></div>
   <div id="board-overlay" hidden><svg id="arrows" xmlns="http://www.w3.org/2000/svg"></svg></div>
@@ -389,6 +400,7 @@
         <button class="nav active" data-sec="game">${ICON_GAME}<span data-i18n="nav_game">Партия</span></button>
         <button class="nav" data-sec="api">${ICON_API}<span data-i18n="nav_api">API</span></button>
         <button class="nav" data-sec="accounts">${ICON_USERS}<span data-i18n="nav_accounts">Аккаунты</span></button>
+        <button class="nav" data-sec="ui">${ICON_UI}<span data-i18n="nav_ui">Интерфейс</span></button>
         <button class="nav" data-sec="settings">${ICON_SET}<span data-i18n="nav_settings">Настройка</span></button>
       </div>
       <div class="main">
@@ -421,10 +433,21 @@
               </div>
             </div>
             <div class="group">
+              <div class="group-title" data-i18n="grp_tempo">Темп</div>
+              <div class="fld"><span data-i18n="tempo">Темп игры</span>
+                <select id="tempo">
+                  <option value="attack" data-i18n="t_attack">Атака</option>
+                  <option value="balance" data-i18n="t_balance">Баланс</option>
+                  <option value="defense" data-i18n="t_defense">Защита</option>
+                </select>
+              </div>
+            </div>
+            <div class="group">
               <div class="group-title" data-i18n="grp_automation">Автоматизация</div>
               <div class="toggle-row">
                 <button id="btn-automove" class="btn"><span class="toggle-dot"></span><span class="toggle-label">Auto-move: OFF</span></button>
                 <button id="btn-autoanalyze" class="btn"><span class="toggle-dot"></span><span class="toggle-label">Auto-analyze: ON</span></button>
+                <button id="btn-threats" class="btn"><span class="toggle-dot"></span><span class="toggle-label">Угрозы: OFF</span></button>
               </div>
               <div class="row" style="margin-bottom:12px">
                 <button id="btn-analyze" class="btn primary" data-i18n="analyze">Analyze</button>
@@ -478,6 +501,27 @@
               <div class="acct-head"><div class="group-title" data-i18n="acct_multi">Мультиаккаунты</div><span id="acct-count" class="acct-count">0</span></div>
               <div id="acct-list" class="acct-grid"></div>
               <button id="acct-add" class="acct-add" data-i18n="acct_connect">+ Подключить аккаунт</button>
+            </div>
+          </section>
+
+          <section id="sec-ui" class="sec">
+            <h3 data-i18n="sec_ui">Интерфейс</h3>
+            <div class="group">
+              <div class="group-title" data-i18n="grp_board">Доска</div>
+              <div class="fld"><span data-i18n="board_theme">Тема доски</span>
+                <select id="board-theme">
+                  <option value="classic" data-i18n="bt_classic">Классика</option>
+                  <option value="nut" data-i18n="bt_nut">Орех</option>
+                  <option value="lagoon" data-i18n="bt_lagoon">Лагуна</option>
+                  <option value="graphite" data-i18n="bt_graphite">Графит</option>
+                  <option value="purple" data-i18n="bt_purple">Фиолетовый</option>
+                  <option value="bw" data-i18n="bt_bw">Чёрно-белый</option>
+                  <option value="amoled" data-i18n="bt_amoled">Чёрно-белый (Amoled)</option>
+                </select>
+              </div>
+              <div class="fld"><span><span data-i18n="board_radius">Скругление доски, px</span> <b id="board-radius-val">0</b></span>
+                <input id="board-radius" type="range" min="0" max="32" step="1" value="0">
+              </div>
             </div>
           </section>
 
@@ -550,6 +594,7 @@
     custom: { bg: '#0b0c0e', panel: '#121317', border: '#23262d', text: '#f2f3f5', accent: '#ffffff' },
     prompt: DEFAULT_PROMPT,
     autoMove: false, autoAnalyze: true,
+    tempo: 'balance', showThreats: false, boardTheme: 'classic', boardRadius: 0,
     initialClockMs: 180000,
     chessjsUrl: 'https://cdn.jsdelivr.net/npm/chess.js@0.12.1/chess.min.js',
     stockfishUrl: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js',
@@ -595,13 +640,13 @@
     fen: '', placement: '', side: 'white', history: [], chess: null,
     analyzing: false, analyzeStarted: 0, pendingAnalyze: false,
     lastTop1: false, autoMovedFor: '', lastResult: null, lastFail: null,
-    geom: null, geomKey: '', clockMs: 180000, license: null, plan: 'free',
+    geom: null, geomKey: '', clockMs: 180000, license: null, plan: 'free', threat: null,
     adapter: null, rootRef: null, observer: null, arrowTimer: null,
   };
   let watchTimer = null, analyzeTimer = null, sf = null, toastTimer = null;
 
   const STATE = { draft: null, dirty: false };
-  const EDIT_KEYS = ['apiUrl', 'apiKey', 'model', 'engine', 'sfVersion', 'mode', 'style', 'theme', 'lang', 'prompt', 'autoMove', 'autoAnalyze'];
+  const EDIT_KEYS = ['apiUrl', 'apiKey', 'model', 'engine', 'sfVersion', 'mode', 'style', 'theme', 'lang', 'prompt', 'autoMove', 'autoAnalyze', 'tempo', 'showThreats', 'boardTheme', 'boardRadius'];
 
   const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -705,6 +750,43 @@
       host.style.setProperty('--hover', hexMix(c.panel, c.text, 0.10));
       host.style.setProperty('--ring', hexMix(c.accent, c.bg, 0.35));
     }
+    try { applyBoardSkin(src); } catch (e) {}
+  }
+
+  const BOARD_THEMES = {
+    classic: null,
+    nut: ['#f0d9b5', '#b58863'],
+    lagoon: ['#dee3e6', '#8ca2ad'],
+    graphite: ['#c9ced6', '#6e7681'],
+    purple: ['#e8ddf5', '#8c62b0'],
+    bw: ['#ffffff', '#bdbdbd'],
+    amoled: ['#161616', '#000000']
+  };
+  function applyBoardSkin(src) {
+    let st = document.getElementById('mc-board-skin');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'mc-board-skin';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    const th = (src && src.boardTheme) || 'classic';
+    const rad = Math.max(0, Math.min(40, Number((src && src.boardRadius) || 0)));
+    let css = '';
+    const pair = BOARD_THEMES[th];
+    if (pair) {
+      for (let f = 1; f <= 8; f++) {
+        for (let r = 1; r <= 8; r++) {
+          const dark = ((f + r) % 2 === 0);
+          const col = dark ? pair[1] : pair[0];
+          const sq = String.fromCharCode(96 + f) + r;
+          css += '.square-' + f + r + ',[data-square="' + sq + '"]{background-color:' + col + ' !important;}';
+        }
+      }
+    }
+    if (rad > 0) {
+      css += 'wc-chess-board, chess-board, #board-single, #board-play-computer { border-radius:' + rad + 'px !important; overflow:hidden !important; }';
+    }
+    st.textContent = css;
   }
 
   /* ---------- Хранилище ---------- */
@@ -785,7 +867,11 @@
     set('engine', d.sfVersion || 'sf10');
     set('mode', d.mode); set('theme', d.theme); set('lang', d.lang); set('prompt', d.prompt);
     set('c-bg', d.custom.bg); set('c-panel', d.custom.panel);
-    set('c-border', d.custom.border); set('c-text', d.custom.text); set('c-accent', d.custom.accent);
+    set('c-border', d.custom.border); set('c-text', d.custom.text);     set('c-accent', d.custom.accent);
+    set('tempo', d.tempo || 'balance');
+    set('board-theme', d.boardTheme || 'classic');
+    set('board-radius', d.boardRadius || 0);
+    const brv = $('board-radius-val'); if (brv) brv.textContent = String(d.boardRadius || 0);
     syncToggles();
   }
   function markDirty() {
@@ -1234,7 +1320,7 @@
     const map = {
       fen, side: sideFromFen(fen), mode: CONFIG.mode,
       elo: m.elo, noise: m.noise, suboptimal: m.suboptimal,
-      style: CONFIG.style, history: (S.history.join(' ') || '—'),
+      style: CONFIG.style, tempo: CONFIG.tempo || 'balance', history: (S.history.join(' ') || '—'),
       clock: S.clockMs, legal: legal.join(', '),
     };
     let user = String(CONFIG.prompt || '');
@@ -1634,6 +1720,46 @@
       svg.appendChild(group);
       if (!instant) raf(() => { group.style.transition = 'opacity .28s ease'; group.style.opacity = '1'; });
     });
+    try { drawThreatOnSvg(svg, g, fenNow); } catch (e) {}
+  }
+  let threatSeq = 0;
+  async function computeThreat(fen, result) {
+    if (!CONFIG.showThreats || S.analyzing) return;
+    if (!result || !result.move) return;
+    const myColor = S.adapter ? S.adapter.getEngineColor() : 'white';
+    if (sideFromFen(fen) !== myColor) return;
+    const seq = ++threatSeq;
+    try {
+      const C = ChessCtor(); if (!C) return;
+      const c = new C(fen);
+      const mv = c.move({ from: result.move.slice(0, 2), to: result.move.slice(2, 4), promotion: result.move[4] || 'q' });
+      if (!mv) return;
+      const f2 = c.fen();
+      let r = null;
+      try { r = await callAPI(f2); } catch (e) { return; }
+      if (seq !== threatSeq || S.fen !== fen || !r || !r.move) return;
+      S.threat = { fen: fen, move: r.move };
+      const R = S.lastResult;
+      if (R && R.fen === fen) renderArrows(R.shown || R.candidates, true);
+    } catch (e) {}
+  }
+  function drawThreatOnSvg(svg, g, fen) {
+    if (!CONFIG.showThreats) return;
+    const th = S.threat;
+    if (!th || th.fen !== fen || !th.move) return;
+    const m = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(th.move);
+    if (!m) return;
+    const from = sqToLocal(m[1], g), to = sqToLocal(m[2], g);
+    const host = $('noir-root');
+    const cs = host ? getComputedStyle(host) : null;
+    const color = (cs && cs.getPropertyValue('--arrow3').trim()) || '#7d818a';
+    const cell = g.cell;
+    const el = svgEl('g');
+    el.append(
+      svgEl('path', { d: 'M ' + from.x + ' ' + from.y + ' L ' + to.x + ' ' + to.y, fill: 'none', stroke: color, 'stroke-width': cell * 0.075, 'stroke-linecap': 'round', 'stroke-dasharray': (cell * 0.16).toFixed(1) + ' ' + (cell * 0.12).toFixed(1), opacity: '0.9' }),
+      svgEl('circle', { cx: from.x, cy: from.y, r: cell * 0.10, fill: color, opacity: '0.9' })
+    );
+    svg.appendChild(el);
   }
   function updateGeometry() {
     const g = computeGeom();
@@ -1736,6 +1862,8 @@
       result.shown = viewForTurn(result);
       S.lastResult = result;
       S.lastFail = null;
+      S.threat = null;
+      if (CONFIG.showThreats) { setTimeout(() => { try { computeThreat(fenAtStart, result); } catch (e) {} }, 400); }
 
       renderEval(result.eval_cp);
       clearTimeout(S.arrowTimer);
@@ -1777,6 +1905,12 @@
     const l = $('st-legit'), r = $('st-rage');
     if (l) l.classList.toggle('on', d.style === 'legit');
     if (r) r.classList.toggle('on', d.style === 'rage');
+    const thb = $('btn-threats');
+    if (thb) {
+      const lab = thb.querySelector('.toggle-label');
+      if (lab) lab.textContent = t('threats') + ': ' + (d.showThreats ? 'ON' : 'OFF');
+      thb.classList.toggle('on', !!d.showThreats);
+    }
   }
   function showSection(name) {
     const root = $('noir-root'); if (!root) return;
@@ -1816,6 +1950,19 @@
 
     const mode = $('mode');
     if (mode) mode.onchange = e => { if (STATE.draft) { STATE.draft.mode = e.target.value; markDirty(); } };
+    const tempo = $('tempo');
+    if (tempo) tempo.onchange = e => { if (STATE.draft) { STATE.draft.tempo = e.target.value; markDirty(); } };
+    const bth = $('board-theme');
+    if (bth) bth.onchange = e => { if (STATE.draft) { STATE.draft.boardTheme = e.target.value; markDirty(); applyTheme(); } };
+    const brad = $('board-radius');
+    if (brad) brad.oninput = e => {
+      if (!STATE.draft) return;
+      STATE.draft.boardRadius = Number(e.target.value) || 0;
+      markDirty(); applyTheme();
+      const bv = $('board-radius-val'); if (bv) bv.textContent = String(STATE.draft.boardRadius);
+    };
+    const thb = $('btn-threats');
+    if (thb) thb.onclick = () => { if (!STATE.draft) return; STATE.draft.showThreats = !STATE.draft.showThreats; markDirty(); syncToggles(); };
 
     const theme = $('theme');
     if (theme) theme.onchange = e => {
