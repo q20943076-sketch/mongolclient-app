@@ -53,7 +53,7 @@
       acct_connect_btn: 'Подключить',
       nav_ui: 'Интерфейс', sec_ui: 'Интерфейс',
       grp_tempo: 'Темп', tempo: 'Темп игры', t_attack: 'Атака', t_balance: 'Баланс', t_defense: 'Защита',
-      threats: 'Угрозы',
+      grp_threats: 'Угрозы', threats: 'Показывать угрозы',
       grp_board: 'Доска', board_theme: 'Тема доски', board_radius: 'Скругление доски, px',
       bt_classic: 'Классика', bt_nut: 'Орех', bt_lagoon: 'Лагуна', bt_graphite: 'Графит', bt_purple: 'Фиолетовый', bt_bw: 'Чёрно-белый', bt_amoled: 'Чёрно-белый (Amoled)',
       gate_title: 'Free план',
@@ -93,7 +93,7 @@
       acct_connect_btn: 'Connect',
       nav_ui: 'Interface', sec_ui: 'Interface',
       grp_tempo: 'Tempo', tempo: 'Play tempo', t_attack: 'Attack', t_balance: 'Balance', t_defense: 'Defense',
-      threats: 'Threats',
+      grp_threats: 'Threats', threats: 'Show threats',
       grp_board: 'Board', board_theme: 'Board theme', board_radius: 'Board rounding, px',
       bt_classic: 'Classic', bt_nut: 'Walnut', bt_lagoon: 'Lagoon', bt_graphite: 'Graphite', bt_purple: 'Purple', bt_bw: 'Black & white', bt_amoled: 'Black & white (Amoled)',
       gate_title: 'Free plan',
@@ -447,10 +447,15 @@
               <div class="toggle-row">
                 <button id="btn-automove" class="btn"><span class="toggle-dot"></span><span class="toggle-label">Auto-move: OFF</span></button>
                 <button id="btn-autoanalyze" class="btn"><span class="toggle-dot"></span><span class="toggle-label">Auto-analyze: ON</span></button>
-                <button id="btn-threats" class="btn"><span class="toggle-dot"></span><span class="toggle-label">Угрозы: OFF</span></button>
               </div>
               <div class="row" style="margin-bottom:12px">
                 <button id="btn-analyze" class="btn primary" data-i18n="analyze">Analyze</button>
+              </div>
+            </div>
+            <div class="group">
+              <div class="group-title" data-i18n="grp_threats">Угрозы</div>
+              <div class="toggle-row" style="margin-bottom:2px">
+                <button id="btn-threats" class="btn"><span class="toggle-dot"></span><span class="toggle-label">Показывать угрозы: OFF</span></button>
               </div>
             </div>
             <div id="status" class="status" data-i18n="ready">Готов</div>
@@ -762,31 +767,42 @@
     bw: ['#ffffff', '#bdbdbd'],
     amoled: ['#161616', '#000000']
   };
+  let skinTouched = [];
   function applyBoardSkin(src) {
+    const th = (src && src.boardTheme) || 'classic';
+    const rad = Math.max(0, Math.min(40, Number((src && src.boardRadius) || 0)));
     let st = document.getElementById('mc-board-skin');
     if (!st) {
       st = document.createElement('style');
       st.id = 'mc-board-skin';
       (document.head || document.documentElement).appendChild(st);
     }
-    const th = (src && src.boardTheme) || 'classic';
-    const rad = Math.max(0, Math.min(40, Number((src && src.boardRadius) || 0)));
     let css = '';
-    const pair = BOARD_THEMES[th];
-    if (pair) {
-      for (let f = 1; f <= 8; f++) {
-        for (let r = 1; r <= 8; r++) {
-          const dark = ((f + r) % 2 === 0);
-          const col = dark ? pair[1] : pair[0];
-          const sq = String.fromCharCode(96 + f) + r;
-          css += '.square-' + f + r + ',[data-square="' + sq + '"]{background-color:' + col + ' !important;}';
-        }
-      }
-    }
     if (rad > 0) {
       css += 'wc-chess-board, chess-board, #board-single, #board-play-computer { border-radius:' + rad + 'px !important; overflow:hidden !important; }';
     }
     st.textContent = css;
+    const pair = BOARD_THEMES[th];
+    for (const el of skinTouched) { try { el.style.removeProperty('background-color'); } catch (e) {} }
+    skinTouched = [];
+    if (!pair) return;
+    const root = findChessComBoard();
+    if (!root) return;
+    const paint = (scope) => {
+      if (!scope || !scope.querySelectorAll) return;
+      for (const el of scope.querySelectorAll('[data-square], [class*="square-"]')) {
+        if (/\bpiece\b/.test(String(el.className || ''))) continue;
+        const c = coordFromEl(el);
+        if (!c) continue;
+        const f = c.charCodeAt(0) - 96, r = Number(c[1]);
+        if (f < 1 || f > 8 || r < 1 || r > 8) continue;
+        const dark = ((f + r) % 2 === 0);
+        el.style.setProperty('background-color', dark ? pair[1] : pair[0], 'important');
+        skinTouched.push(el);
+      }
+    };
+    paint(root);
+    try { if (root.shadowRoot) paint(root.shadowRoot); } catch (e) {}
   }
 
   /* ---------- Хранилище ---------- */
@@ -1770,6 +1786,7 @@
       S.geomKey = key;
       if (S.lastResult) renderArrows(S.lastResult.shown || S.lastResult.candidates, true);
     }
+    try { applyBoardSkin(STATE.draft || CONFIG); } catch (e) {}
   }
 
   /* ---------- Привязка к доске ---------- */
