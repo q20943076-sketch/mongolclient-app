@@ -439,9 +439,12 @@
               <div class="group-title" data-i18n="grp_connection">Подключение</div>
               <div class="fld"><span data-i18n="engine">Движок</span>
                 <select id="engine">
-                  <option value="sf10">Stockfish 10 · база</option>
-                  <option value="sf10max">Stockfish 10 · макс. сила</option>
-                  <option value="sf16">Stockfish 16 NNUE · эксп.</option>
+                  <option value="sf10">Stockfish 10.0.2 · asm.js</option>
+                  <option value="sf16">Stockfish 16 NNUE (0.6 МБ)</option>
+                  <option value="sf17lite">Stockfish 17.1 NNUE Lite (7 МБ)</option>
+                  <option value="sf19lite">Stockfish 19 NNUE Lite (1.9 МБ)</option>
+                  <option value="sf19asm">Stockfish 19 · asm.js (3 МБ)</option>
+                  <option value="sf19full">Stockfish 19 NNUE Full (99 МБ)</option>
                 </select>
               </div>
               <div class="fld"><span data-i18n="api_url">API URL</span><input id="api-url" type="url" autocomplete="off"></div>
@@ -566,10 +569,13 @@
     rage:  { delayMin: 100, delayMax: 400 },
   };
 
-  const SF_VERSIONS = {
-    sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 0 },
-    sf10max: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 4 },
-    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, exp: true, wasm: true }
+    const SF_VERSIONS = {
+    sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.js', depth: 0 },
+    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, wasm: true },
+    sf17lite: { url: 'https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js', depth: 0, wasm: true },
+    sf19lite: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js', depth: 0, wasm: true },
+    sf19asm: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-asm.js', depth: 0 },
+    sf19full: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-single.js', depth: 0, wasm: true }
   };
   const WIN = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const $ = id => document.getElementById(id);
