@@ -45,6 +45,7 @@ class MainActivity : Activity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             useWideViewPort = true
             userAgentString = userAgentString.replace("; wv", "")
+            textZoom = 100
         }
 
         CookieManager.getInstance().apply {
