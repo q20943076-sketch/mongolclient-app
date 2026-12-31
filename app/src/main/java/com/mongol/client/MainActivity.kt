@@ -2,6 +2,7 @@ package com.mongol.client
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -44,8 +45,8 @@ class MainActivity : Activity() {
             mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             useWideViewPort = true
-            userAgentString = userAgentString.replace("; wv", "")
             textZoom = 100
+            userAgentString = userAgentString.replace("; wv", "")
         }
 
         CookieManager.getInstance().apply {
@@ -60,7 +61,10 @@ class MainActivity : Activity() {
                 val url = request.url
                 val host = url.host ?: return false
                 if (host.endsWith("chess.com")) return false
-                try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, url)) } catch (_: Exception) {}
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, url))
+                } catch (_: Exception) {
+                }
                 return true
             }
 
@@ -80,7 +84,7 @@ class MainActivity : Activity() {
     }
 
     private fun readAsset(name: String): String =
-body = st?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+        assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
     inner class Bridge {
         @JavascriptInterface
@@ -125,9 +129,15 @@ body = st?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
         if (this::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 
-    override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }
+    override fun onPause() {
+        super.onPause()
+        CookieManager.getInstance().flush()
+    }
 
-    override fun onDestroy() { pool.shutdown(); super.onDestroy() }
+    override fun onDestroy() {
+        pool.shutdown()
+        super.onDestroy()
+    }
 
     companion object {
         const val START_URL = "https://www.chess.com/play/online"
