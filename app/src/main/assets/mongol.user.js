@@ -569,7 +569,7 @@
     rage:  { delayMin: 100, delayMax: 400 },
   };
 
-    const SF_VERSIONS = {
+      const SF_VERSIONS = {
     sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.js', depth: 0 },
     sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, wasm: true },
     sf17lite: { url: 'https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js', depth: 0, wasm: true },
@@ -2095,6 +2095,7 @@
     updateGeometry();
   }
   init();
+  try { window.__mc = { testAPI: testAPI, commitDraft: commitDraft, toast: toast, analyze: analyze }; } catch (e) {}
 })();
 /* ---------- Mobile compact patch (v2.4.1) ---------- */
 (function () {
@@ -2218,4 +2219,141 @@
   st.id = 'mongol-ui2';
   st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
+})();
+
+/* ---------- UI v3: плавающее окно, свои селекты, тест движка ---------- */
+(function () {
+  if (window.__mcUi3) return;
+  window.__mcUi3 = true;
+
+  try {
+    const raw = localStorage.getItem('mongolclient_ui_v4');
+    if (raw) { const p = JSON.parse(raw); if (p && p.win) { delete p.win; localStorage.setItem('mongolclient_ui_v4', JSON.stringify(p)); } }
+  } catch (e) {}
+
+  const css = `
+  #win, .w-head, .sidebar, .main, #savebar { background: var(--panel) !important; }
+  @media (max-width: 680px) {
+    #win {
+      width: min(94vw, 520px); height: min(76vh, 560px); height: min(76dvh, 560px);
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
+      border-radius: 14px; border: 1px solid var(--border);
+    }
+    .hint { display: none !important; }
+  }
+  .mc-sel { position: relative; }
+  .mc-sel-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; height:36px;
+    padding:0 10px; background:var(--input); border:1px solid var(--border); border-radius:9px; color:var(--text);
+    font-size:12.5px; font-weight:500; cursor:pointer; text-align:left; }
+  .mc-sel-btn:hover { border-color: var(--border-2); }
+  .mc-sel-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mc-sel-arrow { width:7px; height:7px; flex:0 0 7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform: rotate(45deg) translateY(-2px); }
+  .mc-sel-list { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:40; background:var(--panel-2);
+    border:1px solid var(--border-2); border-radius:10px; box-shadow:0 12px 30px rgba(0,0,0,.55);
+    max-height:220px; overflow-y:auto; padding:4px; display:flex; flex-direction:column; gap:2px; }
+  .mc-sel-list[hidden] { display:none !important; }
+  .mc-sel-item { width:100%; text-align:left; background:transparent; border:1px solid transparent; color:var(--text);
+    font-size:12.5px; padding:9px 10px; border-radius:8px; cursor:pointer; }
+  .mc-sel-item:hover { background: var(--hover); }
+  .mc-sel-item.on { background: var(--panel); border-color: var(--accent); color: var(--accent); font-weight:700; }
+  #mc-test-group .status { margin-top: 8px; }
+  `;
+  const st = document.createElement('style');
+  st.id = 'mongol-ui3';
+  st.textContent = css;
+  (document.head || document.documentElement).appendChild(st);
+
+  function closeLists() {
+    document.querySelectorAll('.mc-sel-list').forEach(l => { l.hidden = true; });
+  }
+  document.addEventListener('click', closeLists);
+
+  function enhance(sel) {
+    if (sel.dataset.mcEnhanced) return;
+    sel.dataset.mcEnhanced = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'mc-sel';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'mc-sel-btn';
+    const lab = document.createElement('span'); lab.className = 'mc-sel-label';
+    const arr = document.createElement('i'); arr.className = 'mc-sel-arrow';
+    btn.append(lab, arr);
+    const list = document.createElement('div'); list.className = 'mc-sel-list'; list.hidden = true;
+    const sync = () => { const o = sel.options[sel.selectedIndex]; lab.textContent = o ? o.textContent : ''; };
+    const rebuild = () => {
+      list.innerHTML = '';
+      Array.from(sel.options).forEach((o, i) => {
+        const it = document.createElement('button');
+        it.type = 'button';
+        it.className = 'mc-sel-item' + (i === sel.selectedIndex ? ' on' : '');
+        it.textContent = o.textContent;
+        it.onclick = (ev) => {
+          ev.stopPropagation();
+          sel.selectedIndex = i;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          sync(); list.hidden = true;
+        };
+        list.appendChild(it);
+      });
+      sync();
+    };
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      const willOpen = list.hidden;
+      closeLists();
+      if (willOpen) rebuild();
+      list.hidden = !willOpen;
+    };
+    sel.style.display = 'none';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.append(btn, list);
+    sel.addEventListener('change', sync);
+    new MutationObserver(() => { rebuild(); }).observe(sel, { childList: true, subtree: true, characterData: true });
+    rebuild();
+  }
+
+  function addTestGroup() {
+    if (document.getElementById('mc-test-group')) return;
+    const sec = document.getElementById('sec-api');
+    if (!sec) return;
+    const g = document.createElement('div');
+    g.className = 'group';
+    g.id = 'mc-test-group';
+    g.innerHTML = '<div class="group-title">Проверка движка</div>' +
+      '<div class="row" style="margin-bottom:10px"><button id="mc-btn-test" class="btn primary" type="button">Проверить движок</button></div>' +
+      '<div id="mc-test-status" class="status">Выбери версию и нажми «Проверить движок»</div>';
+    const first = sec.querySelector('.group');
+    if (first && first.nextSibling) sec.insertBefore(g, first.nextSibling); else sec.appendChild(g);
+    const btn = g.querySelector('#mc-btn-test');
+    btn.onclick = () => {
+      const sel = document.getElementById('engine');
+      const out = document.getElementById('mc-test-status');
+      const name = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : 'engine';
+      out.className = 'status';
+      out.textContent = 'Тест: ' + name + ' … (загрузка и запуск, до 45 сек)';
+      try { if (window.__mc && window.__mc.commitDraft) window.__mc.commitDraft(); } catch (e) {}
+      try { if (window.__mc && window.__mc.testAPI) window.__mc.testAPI(); } catch (e) { out.textContent = 'ошибка запуска: ' + e; out.className = 'status err'; return; }
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        const src = document.getElementById('api-status');
+        if (!src) { clearInterval(iv); return; }
+        const cls = String(src.className || '');
+        const txt = String(src.textContent || '');
+        if (txt) {
+          out.textContent = name + ' → ' + txt;
+          out.className = 'status' + (cls.indexOf('ok') >= 0 ? ' ok' : (cls.indexOf('err') >= 0 ? ' err' : ''));
+        }
+        if (cls.indexOf('ok') >= 0 || cls.indexOf('err') >= 0 || Date.now() - t0 > 70000) clearInterval(iv);
+      }, 250);
+    };
+  }
+
+  function tick() {
+    const root = document.getElementById('noir-root');
+    if (!root) return;
+    root.querySelectorAll('select').forEach(enhance);
+    addTestGroup();
+  }
+  setInterval(tick, 900);
+  tick();
 })();
