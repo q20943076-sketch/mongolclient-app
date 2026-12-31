@@ -444,7 +444,7 @@
                   <option value="sf17lite">Stockfish 17.1 NNUE Lite (7 МБ)</option>
                   <option value="sf19lite">Stockfish 19 NNUE Lite (1.9 МБ)</option>
                   <option value="sf19asm">Stockfish 19 · asm.js (3 МБ)</option>
-                  <option value="sf19full">Stockfish 19 NNUE Full (99 МБ)</option>
+                  <option value="sf19full">Stockfish 19 NNUE Full (99 МБ, из сети)</option>
                 </select>
               </div>
               <div class="fld"><span data-i18n="api_url">API URL</span><input id="api-url" type="url" autocomplete="off"></div>
@@ -569,12 +569,12 @@
     rage:  { delayMin: 100, delayMax: 400 },
   };
 
-      const SF_VERSIONS = {
-    sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.js', depth: 0 },
-    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, wasm: true },
-    sf17lite: { url: 'https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js', depth: 0, wasm: true },
-    sf19lite: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js', depth: 0, wasm: true },
-    sf19asm: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-asm.js', depth: 0 },
+        const SF_VERSIONS = {
+    sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 0, asset: 'sf10.js' },
+    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, wasm: true, asset: 'sf16.js', wasmAsset: 'sf16.wasm' },
+    sf17lite: { url: 'https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js', depth: 0, wasm: true, asset: 'sf17lite.js', wasmAsset: 'sf17lite.wasm' },
+    sf19lite: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js', depth: 0, wasm: true, asset: 'sf19lite.js', wasmAsset: 'sf19lite.wasm' },
+    sf19asm: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-asm.js', depth: 0, asset: 'sf19asm.js' },
     sf19full: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-single.js', depth: 0, wasm: true }
   };
   const WIN = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
@@ -1320,14 +1320,38 @@
     sfReady = (async () => {
       const ver = SF_VERSIONS[CONFIG.sfVersion] || SF_VERSIONS.sf10;
       let code = null;
-      for (const u of [ver.url, CONFIG.stockfishUrl]) {
-        try { code = await rawGet(u); break; } catch (e) {}
+      try {
+        if (ver.asset && window.AndroidBridge && window.AndroidBridge.readAssetText) {
+          const t = window.AndroidBridge.readAssetText('sf/' + ver.asset);
+          if (t && t.length > 100) code = t;
+        }
+      } catch (e) {}
+      if (!code) {
+        for (const u of [ver.url, CONFIG.stockfishUrl]) {
+          try { code = await rawGet(u); break; } catch (e) {}
+        }
       }
       if (!code) throw new Error('не удалось загрузить движок');
       let workerCode = code;
       if (ver.wasm) {
-        const dir = ver.url.slice(0, ver.url.lastIndexOf('/') + 1);
-        workerCode = ['var Module = { locateFile: function (f) { return ' + JSON.stringify(dir) + ' + f; } }', 'importScripts(' + JSON.stringify(ver.url) + ');'].join(String.fromCharCode(10));
+        let wasmUrl = null;
+        try {
+          if (ver.wasmAsset && window.AndroidBridge && window.AndroidBridge.readAssetBase64) {
+            const b64 = window.AndroidBridge.readAssetBase64('sf/' + ver.wasmAsset);
+            if (b64) {
+              const bin = atob(b64);
+              const u8 = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+              wasmUrl = URL.createObjectURL(new Blob([u8], { type: 'application/wasm' }));
+            }
+          }
+        } catch (e) {}
+        if (wasmUrl) {
+          workerCode = 'var Module = { locateFile: function (f) { return ' + JSON.stringify(wasmUrl) + '; } };' + String.fromCharCode(10) + code;
+        } else {
+          const dir = ver.url.slice(0, ver.url.lastIndexOf('/') + 1);
+          workerCode = ['var Module = { locateFile: function (f) { return ' + JSON.stringify(dir) + ' + f; } }', 'importScripts(' + JSON.stringify(ver.url) + ');'].join(String.fromCharCode(10));
+        }
       }
       const blob = new Blob([workerCode], { type: 'application/javascript' });
       const url = URL.createObjectURL(blob);
@@ -2286,8 +2310,9 @@
         const it = document.createElement('button');
         it.type = 'button';
         it.className = 'mc-sel-item' + (i === sel.selectedIndex ? ' on' : '');
-        it.textContent = o.textContent;
-        it.onclick = (ev) => {
+        it.textContent = o.textContent + (o.disabled ? '  ·  PRO' : '');
+        if (o.disabled) it.className += ' locked';
+        it.onclick = (ev) => { if (o.disabled) { ev.stopPropagation(); return; }
           ev.stopPropagation();
           sel.selectedIndex = i;
           sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -2309,6 +2334,7 @@
     wrap.append(btn, list);
     sel.addEventListener('change', sync);
     new MutationObserver(() => { rebuild(); }).observe(sel, { childList: true, subtree: true, characterData: true });
+    sel.__mcRebuild = rebuild;
     rebuild();
   }
 
@@ -2356,4 +2382,39 @@
   }
   setInterval(tick, 900);
   tick();
+})();
+
+/* ---------- UI v4: Free/Pro ограничения режимов ---------- */
+(function () {
+  if (window.__mcUi4) return;
+  window.__mcUi4 = true;
+  const st = document.createElement('style');
+  st.id = 'mongol-ui4';
+  st.textContent = '.mc-sel-item.locked{opacity:.45;cursor:not-allowed}.mc-sel-item.locked:hover{background:transparent}';
+  (document.head || document.documentElement).appendChild(st);
+  function isPro() {
+    try {
+      const k = String(localStorage.getItem('mongolclient_license') || '').trim().toUpperCase();
+      return k.indexOf('MGL-PRO26') === 0;
+    } catch (e) { return false; }
+  }
+  function refreshPlan() {
+    const sel = document.getElementById('mode');
+    if (!sel) return;
+    const pro = isPro();
+    let changed = false, blocked = false;
+    Array.from(sel.options).forEach(o => {
+      const lock = (o.value === 'master' || o.value === 'grandmaster');
+      const want = lock && !pro;
+      if (o.disabled !== want) { o.disabled = want; changed = true; }
+      if (want && o.selected) blocked = true;
+    });
+    if (blocked) {
+      const s2 = Array.from(sel.options).find(o => o.value === 'strong');
+      if (s2) { sel.value = 'strong'; sel.dispatchEvent(new Event('change', { bubbles: true })); changed = true; }
+    }
+    if (changed && typeof sel.__mcRebuild === 'function') sel.__mcRebuild();
+  }
+  setInterval(refreshPlan, 1000);
+  refreshPlan();
 })();

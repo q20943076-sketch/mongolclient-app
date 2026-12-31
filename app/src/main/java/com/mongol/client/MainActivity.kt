@@ -118,6 +118,21 @@ class MainActivity : Activity() {
             }
         }
 
+        @JavascriptInterface
+        fun readAssetText(path: String): String {
+            return try {
+                assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } catch (e: Exception) { "" }
+        }
+
+        @JavascriptInterface
+        fun readAssetBase64(path: String): String {
+            return try {
+                val b = assets.open(path).readBytes()
+                android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP)
+            } catch (e: Exception) { "" }
+        }
+
         private fun deliver(id: String, status: Int, body: String) {
             val js = "window.__mcBridgeResult(" + JSONObject.quote(id) + "," + status + "," +
                 JSONObject.quote(body) + ");"
