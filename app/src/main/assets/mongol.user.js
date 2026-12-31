@@ -469,11 +469,8 @@
               <div class="fld"><span data-i18n="engine">Движок</span>
                 <select id="engine">
                   <option value="sf10">Stockfish 10.0.2 · asm.js</option>
-                  <option value="sf16">Stockfish 16 NNUE (0.6 МБ)</option>
-                  <option value="sf17lite">Stockfish 17.1 NNUE Lite (7 МБ)</option>
-                  <option value="sf19lite">Stockfish 19 NNUE Lite (1.9 МБ)</option>
+                  <option value="sf17asm">Stockfish 17.1 · asm.js (10 МБ)</option>
                   <option value="sf19asm">Stockfish 19 · asm.js (3 МБ)</option>
-                  <option value="sf19full">Stockfish 19 NNUE Full (99 МБ, из сети)</option>
                 </select>
               </div>
               <div class="fld"><span data-i18n="api_url">API URL</span><input id="api-url" type="url" autocomplete="off"></div>
@@ -620,13 +617,10 @@
     rage:  { delayMin: 100, delayMax: 400 },
   };
 
-        const SF_VERSIONS = {
+          const SF_VERSIONS = {
     sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 0, asset: 'sf10.js' },
-    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, wasm: true, asset: 'sf16.js', wasmAsset: 'sf16.wasm' },
-    sf17lite: { url: 'https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js', depth: 0, wasm: true, asset: 'sf17lite.js', wasmAsset: 'sf17lite.wasm' },
-    sf19lite: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js', depth: 0, wasm: true, asset: 'sf19lite.js', wasmAsset: 'sf19lite.wasm' },
-    sf19asm: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-asm.js', depth: 0, asset: 'sf19asm.js' },
-    sf19full: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-single.js', depth: 0, wasm: true }
+    sf17asm: { url: 'https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-asm-341ff22.js', depth: 0, asset: 'sf17asm.js' },
+    sf19asm: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-asm.js', depth: 0, asset: 'sf19asm.js' }
   };
   const WIN = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const $ = id => document.getElementById(id);
@@ -783,7 +777,7 @@
     }
     st.textContent = css;
     const pair = BOARD_THEMES[th];
-    for (const el of skinTouched) { try { el.style.removeProperty('background-color'); } catch (e) {} }
+    for (const el of skinTouched) { try { el.style.removeProperty('background-color'); el.style.removeProperty('background-image'); } catch (e) {} }
     skinTouched = [];
     if (!pair) return;
     const root = findChessComBoard();
@@ -798,10 +792,12 @@
         if (f < 1 || f > 8 || r < 1 || r > 8) continue;
         const dark = ((f + r) % 2 === 0);
         el.style.setProperty('background-color', dark ? pair[1] : pair[0], 'important');
+        el.style.setProperty('background-image', 'none', 'important');
         skinTouched.push(el);
       }
     };
     paint(root);
+    paint(document);
     try { if (root.shadowRoot) paint(root.shadowRoot); } catch (e) {}
   }
 
@@ -2611,4 +2607,44 @@
   st.id = 'mongol-ui5';
   st.textContent = '#board-radius{height:28px;padding:0;accent-color:var(--accent)} #board-radius-val{color:var(--accent);font-weight:700}';
   (document.head || document.documentElement).appendChild(st);
+})();
+
+/* ---------- UI v6: диагностика доски ---------- */
+(function () {
+  if (window.__mcUi6) return;
+  window.__mcUi6 = true;
+  function tick() {
+    const sec = document.getElementById('sec-ui');
+    if (!sec || document.getElementById('mc-diag-btn')) return;
+    const g = document.createElement('div');
+    g.className = 'group';
+    g.innerHTML = '<div class="group-title">Диагностика</div>' +
+      '<div class="row" style="margin-bottom:10px"><button id="mc-diag-btn" class="btn" type="button">Диагностика доски</button></div>' +
+      '<pre id="mc-diag-out" style="white-space:pre-wrap;word-break:break-word;font-size:10px;color:var(--muted);margin:0 0 10px"></pre>';
+    sec.appendChild(g);
+    const btn = g.querySelector('#mc-diag-btn');
+    btn.onclick = () => {
+      const out = g.querySelector('#mc-diag-out');
+      const L = [];
+      try {
+        const cands = Array.from(document.querySelectorAll('wc-chess-board, chess-board, #board-single, #board-play-computer, .board'));
+        L.push('cands=' + cands.length);
+        cands.slice(0, 4).forEach((c, i) => {
+          const r = c.getBoundingClientRect();
+          L.push(i + ': ' + c.tagName.toLowerCase() + ' cls=' + String(c.className || '').slice(0, 40) + ' shadow=' + (c.shadowRoot ? 'open' : 'null') + ' sq=' + c.querySelectorAll('[data-square],[class*="square-"]').length + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+        });
+        const all = Array.from(document.querySelectorAll('[data-square], [class*="square-"]'));
+        L.push('allsq=' + all.length);
+        all.slice(0, 6).forEach(e => {
+          const cs = getComputedStyle(e);
+          L.push('· ' + String(e.className || '').slice(0, 56) + ' [' + (e.getAttribute('data-square') || '') + '] bg=' + cs.backgroundColor + ' img=' + String(cs.backgroundImage).slice(0, 36));
+        });
+        const root = cands[0];
+        if (root) { const rc = getComputedStyle(root); L.push('rootbg=' + rc.backgroundColor + ' img=' + String(rc.backgroundImage).slice(0, 60)); }
+      } catch (e) { L.push('ERR ' + e); }
+      out.textContent = L.join('\n');
+    };
+  }
+  setInterval(tick, 800);
+  tick();
 })();
