@@ -2425,3 +2425,21 @@
   setInterval(refreshPlan, 1000);
   refreshPlan();
 })();
+
+/* ---------- UI v5: стили ползунка и мелочи ---------- */
+(function () {
+  if (document.getElementById('mongol-ui5')) return;
+  const st = document.createElement('style');
+  st.id = 'mongol-ui5';
+  st.textContent = '#board-radius{height:28px;padding:0;accent-color:var(--accent)} #board-radius-val{color:var(--accent);font-weight:700}';
+  (document.head || document.documentElement).appendChild(st);
+})();
+
+/* ---------- UI v5: стили ползунка и мелочи ---------- */
+(function () {
+  if (document.getElementById('mongol-ui5')) return;
+  const st = document.createElement('style');
+  st.id = 'mongol-ui5';
+  st.textContent = '#board-radius{height:28px;padding:0;accent-color:var(--accent)} #board-radius-val{color:var(--accent);font-weight:700}';
+  (document.head || document.documentElement).appendChild(st);
+})();
