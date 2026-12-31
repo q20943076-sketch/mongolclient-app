@@ -777,28 +777,21 @@
     }
     st.textContent = css;
     const pair = BOARD_THEMES[th];
-    for (const el of skinTouched) { try { el.style.removeProperty('background-color'); el.style.removeProperty('background-image'); } catch (e) {} }
+    for (const el of skinTouched) { try {
+      el.style.removeProperty('background-image');
+      el.style.removeProperty('background-size');
+      el.style.removeProperty('background-position');
+      el.style.removeProperty('background-color');
+    } catch (e) {} }
     skinTouched = [];
     if (!pair) return;
     const root = findChessComBoard();
     if (!root) return;
-    const paint = (scope) => {
-      if (!scope || !scope.querySelectorAll) return;
-      for (const el of scope.querySelectorAll('[data-square], [class*="square-"]')) {
-        if (/\bpiece\b/.test(String(el.className || ''))) continue;
-        const c = coordFromEl(el);
-        if (!c) continue;
-        const f = c.charCodeAt(0) - 96, r = Number(c[1]);
-        if (f < 1 || f > 8 || r < 1 || r > 8) continue;
-        const dark = ((f + r) % 2 === 0);
-        el.style.setProperty('background-color', dark ? pair[1] : pair[0], 'important');
-        el.style.setProperty('background-image', 'none', 'important');
-        skinTouched.push(el);
-      }
-    };
-    paint(root);
-    paint(document);
-    try { if (root.shadowRoot) paint(root.shadowRoot); } catch (e) {}
+    skinTouched.push(root);
+    root.style.setProperty('background-image', 'repeating-conic-gradient(' + pair[1] + ' 0% 25%, ' + pair[0] + ' 0% 50%)', 'important');
+    root.style.setProperty('background-size', '25% 25%', 'important');
+    root.style.setProperty('background-position', '0 0', 'important');
+    root.style.setProperty('background-color', pair[1], 'important');
   }
 
   /* ---------- Хранилище ---------- */
