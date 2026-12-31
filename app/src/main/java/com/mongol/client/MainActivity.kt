@@ -79,7 +79,7 @@ class MainActivity : Activity() {
     }
 
     private fun readAsset(name: String): String =
-        assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+body = st?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
 
     inner class Bridge {
         @JavascriptInterface
