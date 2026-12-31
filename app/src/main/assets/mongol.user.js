@@ -569,7 +569,7 @@
   const SF_VERSIONS = {
     sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 0 },
     sf10max: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 4 },
-    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, exp: true }
+    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, exp: true, wasm: true }
   };
   const WIN = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const $ = id => document.getElementById(id);
@@ -1318,11 +1318,16 @@
         try { code = await rawGet(u); break; } catch (e) {}
       }
       if (!code) throw new Error('не удалось загрузить движок');
-      const blob = new Blob([code], { type: 'application/javascript' });
+      let workerCode = code;
+      if (ver.wasm) {
+        const dir = ver.url.slice(0, ver.url.lastIndexOf('/') + 1);
+        workerCode = ['var Module = { locateFile: function (f) { return ' + JSON.stringify(dir) + ' + f; } }', 'importScripts(' + JSON.stringify(ver.url) + ');'].join(String.fromCharCode(10));
+      }
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
       const url = URL.createObjectURL(blob);
       const w = new (WIN.Worker || Worker)(url);
       await new Promise((res, rej) => {
-        const to = setTimeout(() => rej(new Error('stockfish init timeout')), 20000);
+        const to = setTimeout(() => rej(new Error('stockfish init timeout')), 45000);
         const on = e => {
           const l = typeof e.data === 'string' ? e.data : '';
           if (l.indexOf('uciok') >= 0) { clearTimeout(to); w.removeEventListener('message', on); res(); }
@@ -1364,7 +1369,7 @@
         const cands = arr.map((x, i) => ({ move: x.move, prob: ex[i] / sum }));
         resolve({ move: arr[0].move, eval_cp: arr[0].cp, candidates: cands, delay_ms: 300 });
       };
-      const to = setTimeout(() => { try { w.postMessage('stop'); } catch (e) {} finish(); }, 12000);
+      const to = setTimeout(() => { try { w.postMessage('stop'); } catch (e) {} finish(); }, 20000);
       const on = e => {
         const line = typeof e.data === 'string' ? e.data : (e.data && e.data.data) || '';
         if (line.indexOf('info') === 0 && line.indexOf(' pv ') > 0) {
