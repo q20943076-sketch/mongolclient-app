@@ -14,14 +14,15 @@
 (function () {
   'use strict';
 
-  const VALID_KEYS = new Set(
-    Array.from({ length: 100 }, (_, i) => 'MGL-NY26-' + String(i + 1).padStart(4, '0'))
-  );
+  const FREE_KEYS = new Set(Array.from({ length: 100 }, (_, i) => 'MGL-NY26-' + String(i + 1).padStart(4, '0')));
+  const PRO_KEYS = new Set(Array.from({ length: 50 }, (_, i) => 'MGL-PRO26-' + String(i + 1).padStart(4, '0')));
+  const VALID_KEYS = new Set([...FREE_KEYS, ...PRO_KEYS]);
+  const planOf = (k) => (String(k || '').indexOf('MGL-PRO26') === 0 ? 'pro' : 'free');
 
   const I18N = {
     ru: {
-      nav_game: 'Партия', nav_api: 'API', nav_settings: 'Настройка',
-      sec_game: 'Партия', sec_api: 'Нейросеть', sec_settings: 'Настройка',
+      nav_game: 'Партия', nav_api: 'Движок', nav_settings: 'Настройка',
+      sec_game: 'Партия', sec_api: 'Движок', sec_settings: 'Настройка',
       grp_style: 'Стиль и сила', grp_automation: 'Автоматизация', grp_connection: 'Подключение',
       grp_prompt: 'Промт', grp_interface: 'Интерфейс', grp_colors: 'Свои цвета', grp_access: 'Доступ',
       style: 'Стиль игры', style_legit: 'Legit', style_rage: 'Rage',
@@ -49,10 +50,14 @@
       acct_login_lbl: 'Логин Chess.com', acct_pass_lbl: 'Пароль',
       acct_note: 'Пароль необязателен и нужен только для автовхода. Хранится локально в браузере открытым текстом.',
       acct_connect_btn: 'Подключить',
+      gate_title: 'Free план',
+      gate_text: 'Раздел «Аккаунты» доступен только на Pro-плане. Напиши @vityamongol, чтобы улучшить план.',
+      gate_cta: '@vityamongol',
+      gate_sub: 'Напиши мне, чтобы улучшить план',
     },
     en: {
-      nav_game: 'Game', nav_api: 'API', nav_settings: 'Settings',
-      sec_game: 'Game', sec_api: 'Neural Network', sec_settings: 'Settings',
+      nav_game: 'Game', nav_api: 'Engine', nav_settings: 'Settings',
+      sec_game: 'Game', sec_api: 'Engine', sec_settings: 'Settings',
       grp_style: 'Style & strength', grp_automation: 'Automation', grp_connection: 'Connection',
       grp_prompt: 'Prompt', grp_interface: 'Interface', grp_colors: 'Custom colors', grp_access: 'Access',
       style: 'Play style', style_legit: 'Legit', style_rage: 'Rage',
@@ -80,6 +85,10 @@
       acct_login_lbl: 'Chess.com login', acct_pass_lbl: 'Password',
       acct_note: 'Password is optional and only used for auto sign-in. Stored locally in your browser as plain text.',
       acct_connect_btn: 'Connect',
+      gate_title: 'Free plan',
+      gate_text: 'The Accounts section is available on the Pro plan only. Message @vityamongol to upgrade.',
+      gate_cta: '@vityamongol',
+      gate_sub: 'Message me to upgrade',
     }
   };
 
@@ -430,8 +439,9 @@
               <div class="group-title" data-i18n="grp_connection">Подключение</div>
               <div class="fld"><span data-i18n="engine">Движок</span>
                 <select id="engine">
-                  <option value="api" data-i18n="eng_api">Нейросеть (API)</option>
-                  <option value="stockfish" data-i18n="eng_sf">Stockfish (локально)</option>
+                  <option value="sf10">Stockfish 10 · база</option>
+                  <option value="sf10max">Stockfish 10 · макс. сила</option>
+                  <option value="sf16">Stockfish 16 NNUE · эксп.</option>
                 </select>
               </div>
               <div class="fld"><span data-i18n="api_url">API URL</span><input id="api-url" type="url" autocomplete="off"></div>
@@ -529,7 +539,8 @@
     apiUrl: 'https://mugen-ai.api-gate.cc/v1',
     apiKey: 'sk-mugen-583c045494842de36083493537f8ffd40be9afb1c8e78c772440f4a29a73a860',
     model: 'deepseek-v4.1-flash',
-    engine: 'api',
+    engine: 'stockfish',
+    sfVersion: 'sf10',
     mode: 'strong', style: 'legit',
     theme: 'mono', lang: 'ru',
     custom: { bg: '#0b0c0e', panel: '#121317', border: '#23262d', text: '#f2f3f5', accent: '#ffffff' },
@@ -555,6 +566,11 @@
     rage:  { delayMin: 100, delayMax: 400 },
   };
 
+  const SF_VERSIONS = {
+    sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 0 },
+    sf10max: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 4 },
+    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, exp: true }
+  };
   const WIN = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const $ = id => document.getElementById(id);
   const FILE = 'abcdefgh';
@@ -572,13 +588,13 @@
     fen: '', placement: '', side: 'white', history: [], chess: null,
     analyzing: false, analyzeStarted: 0, pendingAnalyze: false,
     lastTop1: false, autoMovedFor: '', lastResult: null, lastFail: null,
-    geom: null, geomKey: '', clockMs: 180000, license: null,
+    geom: null, geomKey: '', clockMs: 180000, license: null, plan: 'free',
     adapter: null, rootRef: null, observer: null, arrowTimer: null,
   };
   let watchTimer = null, analyzeTimer = null, sf = null, toastTimer = null;
 
   const STATE = { draft: null, dirty: false };
-  const EDIT_KEYS = ['apiUrl', 'apiKey', 'model', 'engine', 'mode', 'style', 'theme', 'lang', 'prompt', 'autoMove', 'autoAnalyze'];
+  const EDIT_KEYS = ['apiUrl', 'apiKey', 'model', 'engine', 'sfVersion', 'mode', 'style', 'theme', 'lang', 'prompt', 'autoMove', 'autoAnalyze'];
 
   const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -707,14 +723,15 @@
       if (!CONFIG.modes[CONFIG.mode]) CONFIG.mode = 'strong';
       if (!I18N[CONFIG.lang]) CONFIG.lang = 'ru';
       if (!['mono', 'newyear', 'noir', 'custom'].includes(CONFIG.theme)) CONFIG.theme = 'mono';
-      if (!['api', 'stockfish'].includes(CONFIG.engine)) CONFIG.engine = 'api';
+      CONFIG.engine = 'stockfish';
+      if (!SF_VERSIONS[CONFIG.sfVersion]) CONFIG.sfVersion = 'sf10';
     } catch (e) {}
   }
 
   /* ---------- Ключ ---------- */
   const normKey = k => String(k || '').trim().toUpperCase();
   function loadLicense() {
-    try { const k = normKey(localStorage.getItem(LIC_KEY)); if (VALID_KEYS.has(k)) S.license = k; } catch (e) {}
+    try { const k = normKey(localStorage.getItem(LIC_KEY)); if (VALID_KEYS.has(k)) { S.license = k; S.plan = planOf(k); } } catch (e) {}
   }
   function saveLicense(k) { try { if (k) localStorage.setItem(LIC_KEY, k); else localStorage.removeItem(LIC_KEY); } catch (e) {} }
   function updateLicenseUI() {
@@ -732,7 +749,7 @@
     const inp = $('lic-key'); if (!inp) return;
     const k = normKey(inp.value);
     if (VALID_KEYS.has(k)) {
-      S.license = k; saveLicense(k); updateLicenseUI();
+      S.license = k; S.plan = planOf(k); saveLicense(k); updateLicenseUI();
       toast(t('saved')); inp.value = '';
     } else {
       const st = $('lic-status'); if (st) { st.textContent = t('lic_bad'); st.className = 'status err'; }
@@ -740,7 +757,7 @@
     }
   }
   function clearLicense() {
-    S.license = null; saveLicense(null); updateLicenseUI();
+    S.license = null; S.plan = 'free'; saveLicense(null); updateLicenseUI();
     toast(t('lic_wait'));
   }
 
@@ -757,7 +774,7 @@
     const d = STATE.draft; if (!d) return;
     const set = (id, v) => { const el = $(id); if (el) el.value = v == null ? '' : v; };
     set('api-url', d.apiUrl); set('api-key', d.apiKey); set('api-model', d.model);
-    set('engine', d.engine);
+    set('engine', d.sfVersion || 'sf10');
     set('mode', d.mode); set('theme', d.theme); set('lang', d.lang); set('prompt', d.prompt);
     set('c-bg', d.custom.bg); set('c-panel', d.custom.panel);
     set('c-border', d.custom.border); set('c-text', d.custom.text); set('c-accent', d.custom.accent);
@@ -777,6 +794,8 @@
     EDIT_KEYS.forEach(k => { CONFIG[k] = STATE.draft[k]; });
     CONFIG.custom = { ...STATE.draft.custom };
     persist();
+    try { if (sf) { sf.terminate(); } } catch (e) {}
+    sf = null; sfReady = null;
     applyTheme();
     applyLang();
     syncToggles();
@@ -1293,7 +1312,12 @@
   function loadStockfish() {
     if (sf && sfReady) return sfReady;
     sfReady = (async () => {
-      const code = await rawGet(CONFIG.stockfishUrl);
+      const ver = SF_VERSIONS[CONFIG.sfVersion] || SF_VERSIONS.sf10;
+      let code = null;
+      for (const u of [ver.url, CONFIG.stockfishUrl]) {
+        try { code = await rawGet(u); break; } catch (e) {}
+      }
+      if (!code) throw new Error('не удалось загрузить движок');
       const blob = new Blob([code], { type: 'application/javascript' });
       const url = URL.createObjectURL(blob);
       const w = new (WIN.Worker || Worker)(url);
@@ -1309,14 +1333,15 @@
       sf = w;
       return w;
     })();
-    sfReady.catch(() => { sfReady = null; sf = null; });
+    sfReady.catch(() => { sfReady = null; sf = null; try { CONFIG.sfVersion = 'sf10'; } catch (e) {} });
     return sfReady;
   }
 
   async function callStockfish(fen) {
     const w = await loadStockfish();
     const m = CONFIG.modes[CONFIG.mode];
-    const depth = Math.max(2, Math.min(18, m.depth));
+    const ver = SF_VERSIONS[CONFIG.sfVersion] || SF_VERSIONS.sf10;
+    const depth = Math.max(2, Math.min(18, m.depth + (ver.depth || 0)));
     const skillMap = { novice: 0, medium: 4, strong: 9, master: 14, grandmaster: 20 };
     const skill = skillMap[CONFIG.mode] != null ? skillMap[CONFIG.mode] : 9;
     const side = sideFromFen(fen);
@@ -1750,7 +1775,7 @@
     };
 
     const eng = $('engine');
-    if (eng) eng.onchange = e => { if (STATE.draft) { STATE.draft.engine = e.target.value; markDirty(); } };
+    if (eng) eng.onchange = e => { if (STATE.draft) { STATE.draft.sfVersion = e.target.value; markDirty(); } };
 
     const mode = $('mode');
     if (mode) mode.onchange = e => { if (STATE.draft) { STATE.draft.mode = e.target.value; markDirty(); } };
@@ -1917,8 +1942,23 @@
     }
     return card;
   }
+  function planGate() {
+    const sec = document.getElementById('sec-accounts');
+    if (!sec) return;
+    let g = document.getElementById('acct-gate');
+    if (!g) {
+      g = document.createElement('div');
+      g.id = 'acct-gate';
+      g.innerHTML = '<div class="gate-card"><div class="gate-title"></div><div class="gate-text"></div><div class="gate-cta">@vityamongol</div><div class="gate-sub"></div></div>';
+      sec.appendChild(g);
+    }
+    const T = { 'gate-title': 'gate_title', 'gate-text': 'gate_text', 'gate-sub': 'gate_sub' };
+    for (const cls in T) { const el = g.querySelector('.' + cls); if (el) el.textContent = t(T[cls]); }
+    g.hidden = S.plan === 'pro';
+  }
   function renderAccounts() {
     const hero = $('acct-current'), list = $('acct-list'), cnt = $('acct-count');
+    planGate();
     if (!hero || !list) return;
     hero.innerHTML = ''; list.innerHTML = '';
     const cur = acctName;
@@ -2108,6 +2148,63 @@
   `;
   const st = document.createElement('style');
   st.id = 'mongol-mobile';
+  st.textContent = css;
+  (document.head || document.documentElement).appendChild(st);
+})();
+
+/* ---------- UI v2: тема-аккаунты, гейт Free, версии движка ---------- */
+(function () {
+  if (document.getElementById('mongol-ui2')) return;
+  const css = `
+  #sec-api .fld:has(#api-url),
+  #sec-api .fld:has(#api-key),
+  #sec-api .fld:has(#api-model),
+  #sec-api .fld:has(#prompt),
+  #sec-api .group:has(#prompt),
+  #api-status { display:none !important; }
+
+  #sec-accounts { position:relative; --ac:var(--panel-2); --al:var(--border); --ab:var(--accent); --abd:var(--border-2); color:var(--text); }
+  .acct-hero, .acct-card { background:var(--ac); border-color:var(--al); }
+  .acct-hero:after { background:radial-gradient(120% 90% at 100% 0, var(--hover), transparent 60%); }
+  .acct-ava { background:linear-gradient(135deg, var(--panel-2), var(--input)); border-color:var(--border); color:var(--accent); }
+  .acct-badge { color:var(--accent); background:var(--hover); border-color:var(--abd); }
+  .acct-sub { color:var(--muted); }
+  .acct-elo { background:var(--input); border-color:var(--al); }
+  .acct-elo b { color:var(--muted); }
+  .acct-elo i { color:var(--text); }
+  .acct-elo i.na { color:var(--muted); }
+  .acct-elo i.skel { color:transparent; background:linear-gradient(90deg, var(--input) 25%, var(--border) 37%, var(--input) 63%); }
+  .acct-count { color:var(--accent); background:var(--hover); border-color:var(--abd); }
+  .acct-btn { border-color:var(--border); background:var(--input); color:var(--text); }
+  .acct-btn:hover { border-color:var(--border-2); background:var(--panel-2); }
+  .acct-btn.pri { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .acct-btn.del { color:var(--muted); }
+  .acct-btn.del:hover { color:var(--bad); border-color:var(--bad); }
+  .acct-add { border:1px dashed var(--border-2); background:var(--input); color:var(--accent); }
+  .acct-add:hover { border-color:var(--accent); background:var(--panel-2); }
+  .acct-empty { border-color:var(--border); color:var(--muted); }
+  .acct-err { color:var(--bad); }
+  .acct-load { color:var(--muted); }
+  .acct-load:before { border-color:var(--border); border-top-color:var(--accent); }
+  #acct-modal { background:rgba(0,0,0,.55); }
+  .acct-modal { background:var(--panel); border-color:var(--border); color:var(--text); }
+  .acct-modal-head button { color:var(--muted); }
+  .acct-modal .fld { color:var(--muted); }
+  .acct-modal .fld input { background:var(--input); border-color:var(--border); color:var(--text); }
+  .acct-note { color:var(--muted); }
+
+  #acct-gate { position:absolute; inset:0; z-index:6; display:flex; align-items:center; justify-content:center; padding:12px;
+    background:rgba(127,127,127,.08); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-radius:12px; }
+  #acct-gate .gate-card { max-width:340px; width:100%; text-align:center; border:1px solid var(--border);
+    background:var(--panel-2); border-radius:14px; padding:18px 16px; box-shadow:0 18px 50px rgba(0,0,0,.45); }
+  #acct-gate .gate-title { font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+  #acct-gate .gate-text { font-size:12.5px; line-height:1.55; color:var(--text); margin-bottom:14px; }
+  #acct-gate .gate-cta { display:inline-block; font-size:14px; font-weight:800; color:var(--accent);
+    border:1px solid var(--accent); border-radius:999px; padding:8px 18px; margin-bottom:8px; }
+  #acct-gate .gate-sub { font-size:11px; color:var(--muted); }
+  `;
+  const st = document.createElement('style');
+  st.id = 'mongol-ui2';
   st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
 })();
