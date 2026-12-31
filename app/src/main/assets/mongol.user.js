@@ -1466,6 +1466,11 @@
           const l = typeof e.data === 'string' ? e.data : '';
           if (l.indexOf('uciok') >= 0) { clearTimeout(to); w.removeEventListener('message', on); res(); }
         };
+        w.onerror = (ev) => {
+          try { clearTimeout(to); } catch (e) {}
+          const msg = (ev && (ev.message || (ev.error && ev.error.message))) || 'unknown worker error';
+          rej(new Error('worker error: ' + msg));
+        };
         w.addEventListener('message', on);
         w.postMessage('uci');
       });
