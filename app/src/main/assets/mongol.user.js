@@ -794,10 +794,23 @@
     const root = findChessComBoard();
     if (!root) return;
     skinTouched.push(root);
-    root.style.setProperty('background-image', 'repeating-conic-gradient(' + pair[1] + ' 0% 25%, ' + pair[0] + ' 0% 50%)', 'important');
-    root.style.setProperty('background-size', '25% 25%', 'important');
+    if (!applyBoardSkin.cache) applyBoardSkin.cache = {};
+    const ckey = th + '|' + pair[0] + '|' + pair[1];
+    if (!applyBoardSkin.cache[ckey]) {
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      for (let f = 0; f < 8; f++) {
+        for (let r = 0; r < 8; r++) {
+          ctx.fillStyle = ((f + r) % 2 === 1) ? pair[1] : pair[0];
+          ctx.fillRect(f * 64, r * 64, 64, 64);
+        }
+      }
+      applyBoardSkin.cache[ckey] = cv.toDataURL('image/png');
+    }
+    root.style.setProperty('background-image', 'url(' + applyBoardSkin.cache[ckey] + ')', 'important');
+    root.style.setProperty('background-size', '100% 100%', 'important');
     root.style.setProperty('background-position', '0 0', 'important');
-    root.style.setProperty('background-color', pair[1], 'important');
   }
 
   /* ---------- Хранилище ---------- */
@@ -1441,7 +1454,32 @@
           }
         } catch (e) {}
         if (b64) {
-          workerCode = 'var MC_W=' + JSON.stringify(b64) + ';var Module={wasmBinary:(function(){var b=atob(MC_W);var u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;})()};var StockfishOptions={wasmBinary:Module.wasmBinary};' + String.fromCharCode(10) + code;
+          workerCode = [
+            'var MC_W=' + JSON.stringify(b64) + ';',
+            'var MC_BYTES = null;',
+            'function MC_WBYTES() {',
+            '  if (!MC_BYTES) {',
+            '    var b = atob(MC_W);',
+            '    var u = new Uint8Array(b.length);',
+            '    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);',
+            '    MC_BYTES = u.buffer;',
+            '  }',
+            '  return MC_BYTES;',
+            '}',
+            'var __mcFetch = self.fetch;',
+            'self.fetch = function (input, init) {',
+            '  try {',
+            '    var u = (typeof input === "string") ? input : ((input && input.url) || "");',
+            '    if (u.indexOf(".wasm") >= 0) {',
+            '      return Promise.resolve(new Response(new Blob([MC_WBYTES()], { type: "application/wasm" })));',
+            '    }',
+            '  } catch (e) {}',
+            '  return __mcFetch(input, init);',
+            '};',
+            'var Module = { wasmBinary: MC_WBYTES() };',
+            'var StockfishOptions = { wasmBinary: MC_WBYTES() };',
+            code
+          ].join(String.fromCharCode(10));
         } else {
           const dir = ver.url.slice(0, ver.url.lastIndexOf('/') + 1);
           workerCode = ['var Module = { locateFile: function (f) { return ' + JSON.stringify(dir) + ' + f; } }', 'importScripts(' + JSON.stringify(ver.url) + ');'].join(String.fromCharCode(10));
