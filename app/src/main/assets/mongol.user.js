@@ -469,6 +469,9 @@
               <div class="fld"><span data-i18n="engine">Движок</span>
                 <select id="engine">
                   <option value="sf10">Stockfish 10.0.2 · asm.js</option>
+                  <option value="sf16">Stockfish 16 NNUE (0.6 МБ)</option>
+                  <option value="sf17lite">Stockfish 17.1 NNUE Lite (7 МБ)</option>
+                  <option value="sf19lite">Stockfish 19 NNUE Lite (1.9 МБ)</option>
                   <option value="sf17asm">Stockfish 17.1 · asm.js (10 МБ)</option>
                   <option value="sf19asm">Stockfish 19 · asm.js (3 МБ)</option>
                 </select>
@@ -617,8 +620,11 @@
     rage:  { delayMin: 100, delayMax: 400 },
   };
 
-          const SF_VERSIONS = {
+            const SF_VERSIONS = {
     sf10: { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', depth: 0, asset: 'sf10.js' },
+    sf16: { url: 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js', depth: 0, wasmAsset: 'sf16.wasm', wasm: true },
+    sf17lite: { url: 'https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js', depth: 0, wasmAsset: 'sf17lite.wasm', wasm: true },
+    sf19lite: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js', depth: 0, wasmAsset: 'sf19lite.wasm', wasm: true },
     sf17asm: { url: 'https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-asm-341ff22.js', depth: 0, asset: 'sf17asm.js' },
     sf19asm: { url: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-asm.js', depth: 0, asset: 'sf19asm.js' }
   };
@@ -1427,20 +1433,15 @@
       if (!code) throw new Error('не удалось загрузить движок');
       let workerCode = code;
       if (ver.wasm) {
-        let wasmUrl = null;
+        let b64 = null;
         try {
           if (ver.wasmAsset && window.AndroidBridge && window.AndroidBridge.readAssetBase64) {
-            const b64 = window.AndroidBridge.readAssetBase64('sf/' + ver.wasmAsset);
-            if (b64) {
-              const bin = atob(b64);
-              const u8 = new Uint8Array(bin.length);
-              for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-              wasmUrl = URL.createObjectURL(new Blob([u8], { type: 'application/wasm' }));
-            }
+            b64 = window.AndroidBridge.readAssetBase64('sf/' + ver.wasmAsset);
+            if (!b64 || b64.length < 100) b64 = null;
           }
         } catch (e) {}
-        if (wasmUrl) {
-          workerCode = 'var Module = { locateFile: function (f) { return ' + JSON.stringify(wasmUrl) + '; } };' + String.fromCharCode(10) + code;
+        if (b64) {
+          workerCode = 'var MC_W=' + JSON.stringify(b64) + ';var Module={wasmBinary:(function(){var b=atob(MC_W);var u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;})()};var StockfishOptions={wasmBinary:Module.wasmBinary};' + String.fromCharCode(10) + code;
         } else {
           const dir = ver.url.slice(0, ver.url.lastIndexOf('/') + 1);
           workerCode = ['var Module = { locateFile: function (f) { return ' + JSON.stringify(dir) + ' + f; } }', 'importScripts(' + JSON.stringify(ver.url) + ');'].join(String.fromCharCode(10));
