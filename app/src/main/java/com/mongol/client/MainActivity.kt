@@ -103,7 +103,7 @@ class MainActivity : Activity() {
                     }
                     status = conn.responseCode
                     val st = if (status in 200..399) conn.inputStream else conn.errorStream
-                    body = st?.bufferedReader(Charsets.UTF_8).use { it.readText() ?: "" }
+                    body = st?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
                     conn.disconnect()
                 } catch (e: Exception) {
                     status = -1
