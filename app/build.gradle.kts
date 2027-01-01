@@ -11,8 +11,8 @@ android {
         applicationId = "com.mongol.client"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "3.6"
+        versionCode = 15
+        versionName = "3.7"
     }
     buildTypes {
         debug { isMinifyEnabled = false }
