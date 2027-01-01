@@ -1469,6 +1469,10 @@
         } catch (e) {}
         const dir = ver.url.slice(0, ver.url.lastIndexOf('/') + 1);
         if (b64) {
+          const dataUri = 'data:application/wasm;base64,' + b64;
+          const reW = /"([A-Za-z0-9][A-Za-z0-9._-]*\.wasm)"/;
+          let glueCode = code;
+          try { if (reW.test(glueCode)) glueCode = glueCode.replace(reW, JSON.stringify(dataUri)); } catch (e) {}
           workerCode = [
             'var MC_DIR = ' + JSON.stringify(dir) + ';',
             'var MC_W=' + JSON.stringify(b64) + ';',
@@ -1493,6 +1497,9 @@
             '    }',
             '    if (u.indexOf("blob:") === 0 && MC_BLOBS[u]) {',
             '      return Promise.resolve(new Response(new Blob([MC_WBYTES()], { type: "application/wasm" })));',
+            '    }',
+            '    if (u.indexOf("data:application/wasm") === 0) {',
+            '      var dp = u.split(",")[1]; var db = atob(dp); var da = new Uint8Array(db.length); for (var j = 0; j < db.length; j++) da[j] = db.charCodeAt(j); return Promise.resolve(new Response(new Blob([da.buffer], { type: "application/wasm" })));',
             '    }',
             '  } catch (e) {}',
             '  var p = __mcFetch(input, init);',
@@ -1519,7 +1526,7 @@
             '};',
             'var Module = { wasmBinary: MC_WBYTES() };',
             'var StockfishOptions = { wasmBinary: MC_WBYTES() };',
-            code
+            glueCode
           ].join(String.fromCharCode(10));
         } else {
           workerCode = ['var Module = { locateFile: function (f) { return ' + JSON.stringify(dir) + ' + f; } }', 'importScripts(' + JSON.stringify(ver.url) + ');'].join(String.fromCharCode(10));
