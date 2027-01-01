@@ -802,6 +802,8 @@
       el.style.removeProperty('background-size');
       el.style.removeProperty('background-position');
       el.style.removeProperty('background-color');
+      el.style.removeProperty('color');
+      el.style.removeProperty('fill');
     } catch (e) {} }
     skinTouched = [];
     if (!pair) return;
@@ -825,6 +827,21 @@
     root.style.setProperty('background-image', 'url(' + applyBoardSkin.cache[ckey] + ')', 'important');
     root.style.setProperty('background-size', '100% 100%', 'important');
     root.style.setProperty('background-position', '0 0', 'important');
+    const cc = mcCoordColor(pair);
+    const paintCoords = (scope) => {
+      if (!scope || !scope.querySelectorAll) return;
+      for (const el of scope.querySelectorAll('*')) {
+        if (String(el.className || '').indexOf('piece') >= 0) continue;
+        const t = (el.textContent || '').trim();
+        if (t.length === 1 && ((t >= 'a' && t <= 'h') || (t >= '1' && t <= '8'))) {
+          el.style.setProperty('color', cc, 'important');
+          el.style.setProperty('fill', cc, 'important');
+          skinTouched.push(el);
+        }
+      }
+    };
+    paintCoords(root);
+    try { if (root.shadowRoot) paintCoords(root.shadowRoot); } catch (e) {}
   }
 
   /* ---------- Хранилище ---------- */
@@ -2693,7 +2710,7 @@
   if (window.__mcUi6) return;
   window.__mcUi6 = true;
   function tick() {
-    const sec = document.getElementById('sec-ui');
+    const sec = null; // diag removed
     if (!sec || document.getElementById('mc-diag-btn')) return;
     const g = document.createElement('div');
     g.className = 'group';
