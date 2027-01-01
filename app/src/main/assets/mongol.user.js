@@ -1617,7 +1617,7 @@
       }
     } catch (e) {}
     const skillMap = { novice: 0, medium: 4, strong: 9, master: 14, grandmaster: 20 };
-    const skill = skillMap[CONFIG.mode] != null ? skillMap[CONFIG.mode] : 9;
+    const skill = MC_MODES[CONFIG.mode] ? MC_MODES[CONFIG.mode].skill : (skillMap[CONFIG.mode] != null ? skillMap[CONFIG.mode] : 9);
     const side = sideFromFen(fen);
 
     return await new Promise((resolve, reject) => {
@@ -1629,7 +1629,7 @@
         w.removeEventListener('message', on);
         clearTimeout(to);
         let arr = [...lines.values()].filter(x => x.move);
-        if (!arr.length) { reject(new Error('stockfish: нет ходов')); return; }
+        if (!arr.length) { reject(new Error('партия окончена (нет ходов)')); return; }
         arr.sort((a, b) => b.cp - a.cp);
         arr = arr.slice(0, CONFIG.candidateLimit);
         const mx = arr[0].cp;
@@ -1659,7 +1659,7 @@
         }
       };
       w.addEventListener('message', on);
-      w.postMessage('setoption name MultiPV value ' + CONFIG.candidateLimit);
+      w.postMessage('setoption name MultiPV value ' + Math.max(CONFIG.candidateLimit, (MC_MODES[CONFIG.mode] && MC_MODES[CONFIG.mode].mpv) || 0));
       w.postMessage('setoption name Skill Level value ' + skill);
       w.postMessage('position fen ' + fen);
       w.postMessage('go depth ' + depth);
@@ -1693,8 +1693,20 @@
     const sum = pr.reduce((a, b) => a + b, 0);
     return sum > 0 ? pr.map(p => p / sum) : cands.map(() => 1 / Math.max(1, cands.length));
   }
+  const MC_MODES = {
+    m100:  { elo: 0,    skill: 0,  depth: 1,  noise: 350, mpv: 5, delayMin: 400,  delayMax: 1600, suboptimal: 0.75 },
+    m400:  { elo: 0,    skill: 1,  depth: 2,  noise: 260, mpv: 5, delayMin: 500,  delayMax: 2200, suboptimal: 0.55 },
+    m600:  { elo: 0,    skill: 2,  depth: 3,  noise: 190, mpv: 5, delayMin: 600,  delayMax: 2600, suboptimal: 0.42 },
+    m900:  { elo: 0,    skill: 4,  depth: 4,  noise: 130, mpv: 4, delayMin: 700,  delayMax: 3000, suboptimal: 0.3 },
+    m1200: { elo: 0,    skill: 6,  depth: 6,  noise: 90,  mpv: 4, delayMin: 800,  delayMax: 3400, suboptimal: 0.2 },
+    m1600: { elo: 1600, skill: 9,  depth: 8,  noise: 55,  mpv: 3, delayMin: 900,  delayMax: 3800, suboptimal: 0.12 },
+    m2000: { elo: 2000, skill: 12, depth: 11, noise: 30,  mpv: 3, delayMin: 1000, delayMax: 4200, suboptimal: 0.06 },
+    m2400: { elo: 2400, skill: 15, depth: 13, noise: 12,  mpv: 3, delayMin: 1200, delayMax: 4600, suboptimal: 0.025 },
+    m2800: { elo: 2800, skill: 18, depth: 16, noise: 5,   mpv: 3, delayMin: 1400, delayMax: 5000, suboptimal: 0.008 },
+    m3200: { elo: 0,    skill: 20, depth: 20, noise: 0,   mpv: 3, delayMin: 1600, delayMax: 5200, suboptimal: 0 }
+  };
   function applyModeStyle(resp) {
-    const mode = CONFIG.modes[CONFIG.mode];
+    const mode = MC_MODES[CONFIG.mode] || CONFIG.modes[CONFIG.mode] || MC_MODES.m1200;
     let cands = Array.isArray(resp.candidates) ? resp.candidates.slice() : [];
     if (!cands.length && resp.move) cands = [{ move: resp.move, prob: 1 }];
     const bestMove = resp.move || (cands[0] && cands[0].move);
@@ -1723,7 +1735,12 @@
         if (Math.random() < CONFIG.legit.deviationChance) deviate = true;
         if (Math.random() < mode.suboptimal) deviate = true;
       }
-      if (deviate) { chosen = alts[Math.floor(Math.random() * Math.min(2, alts.length))]; wasTop = false; }
+      if (deviate) {
+        const bestCp = (cands[0] && typeof cands[0].cp === 'number') ? cands[0].cp : 0;
+        const pool = alts.filter(c => (typeof c.cp !== 'number') || ((bestCp - c.cp) <= Math.max(30, mode.noise * 3)));
+        chosen = pool.length ? pool[Math.floor(Math.random() * pool.length)] : alts[Math.floor(Math.random() * alts.length)];
+        wasTop = false;
+      }
     }
     S.lastTop1 = wasTop;
     return {
