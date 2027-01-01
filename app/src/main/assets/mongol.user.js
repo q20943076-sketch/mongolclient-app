@@ -56,6 +56,7 @@
       grp_threats: 'Угрозы', threats: 'Показывать угрозы',
       grp_board: 'Доска', board_theme: 'Тема доски', board_radius: 'Скругление доски, px',
       bt_classic: 'Классика', bt_nut: 'Орех', bt_lagoon: 'Лагуна', bt_graphite: 'Графит', bt_purple: 'Фиолетовый', bt_bw: 'Чёрно-белый', bt_amoled: 'Чёрно-белый (Amoled)',
+      mo_100: 'Новичок (100)', mo_400: 'Начинающий (400)', mo_600: 'Начинающий (600)', mo_900: 'Средний (900)', mo_1200: 'Средний II (1200)', mo_1600: 'Продвинутый (1600)', mo_2000: 'Эксперт (2000)', mo_2400: 'Мастер (2400)', mo_2800: 'Гроссмейстер (2800)', mo_3200: 'Максимально (3200)',
       gate_title: 'Free план',
       gate_text: 'Раздел «Аккаунты» доступен только на Pro-плане. Напиши @vityamongol, чтобы улучшить план.',
       gate_cta: '@vityamongol',
@@ -96,6 +97,7 @@
       grp_threats: 'Threats', threats: 'Show threats',
       grp_board: 'Board', board_theme: 'Board theme', board_radius: 'Board rounding, px',
       bt_classic: 'Classic', bt_nut: 'Walnut', bt_lagoon: 'Lagoon', bt_graphite: 'Graphite', bt_purple: 'Purple', bt_bw: 'Black & white', bt_amoled: 'Black & white (Amoled)',
+      mo_100: 'Novice (100)', mo_400: 'Beginner (400)', mo_600: 'Beginner (600)', mo_900: 'Intermediate (900)', mo_1200: 'Intermediate II (1200)', mo_1600: 'Advanced (1600)', mo_2000: 'Expert (2000)', mo_2400: 'Master (2400)', mo_2800: 'Grandmaster (2800)', mo_3200: 'Maximum (3200)',
       gate_title: 'Free plan',
       gate_text: 'The Accounts section is available on the Pro plan only. Message @vityamongol to upgrade.',
       gate_cta: '@vityamongol',
@@ -423,12 +425,17 @@
                 </div>
               </div>
               <div class="fld"><span data-i18n="mode">Режим отыгровки</span>
-                <select id="mode">
-                  <option value="novice" data-i18n="m_novice">Новичок 300+</option>
-                  <option value="medium" data-i18n="m_medium">Средний 800+</option>
-                  <option value="strong" data-i18n="m_strong">Сильный 1350+</option>
-                  <option value="master" data-i18n="m_master">Мастер 1900+</option>
-                  <option value="grandmaster" data-i18n="m_grandmaster">Гроссмейстер 2300+</option>
+                                <select id="mode">
+                  <option value="m100" data-i18n="mo_100">Новичок (100)</option>
+                  <option value="m400" data-i18n="mo_400">Начинающий (400)</option>
+                  <option value="m600" data-i18n="mo_600">Начинающий (600)</option>
+                  <option value="m900" data-i18n="mo_900">Средний (900)</option>
+                  <option value="m1200" data-i18n="mo_1200">Средний II (1200)</option>
+                  <option value="m1600" data-i18n="mo_1600">Продвинутый (1600)</option>
+                  <option value="m2000" data-i18n="mo_2000">Эксперт (2000)</option>
+                  <option value="m2400" data-i18n="mo_2400">Мастер (2400)</option>
+                  <option value="m2800" data-i18n="mo_2800">Гроссмейстер (2800)</option>
+                  <option value="m3200" data-i18n="mo_3200">Максимально (3200)</option>
                 </select>
               </div>
             </div>
@@ -920,7 +927,7 @@
     const set = (id, v) => { const el = $(id); if (el) el.value = v == null ? '' : v; };
     set('api-url', d.apiUrl); set('api-key', d.apiKey); set('api-model', d.model);
     set('engine', d.sfVersion || 'sf10');
-    set('mode', d.mode); set('theme', d.theme); set('lang', d.lang); set('prompt', d.prompt);
+    set('mode', ['m100','m400','m600','m900','m1200','m1600','m2000','m2400','m2800','m3200'].indexOf(d.mode) >= 0 ? d.mode : 'm1200'); set('theme', d.theme); set('lang', d.lang); set('prompt', d.prompt);
     set('c-bg', d.custom.bg); set('c-panel', d.custom.panel);
     set('c-border', d.custom.border); set('c-text', d.custom.text);     set('c-accent', d.custom.accent);
     set('tempo', d.tempo || 'balance');
@@ -1577,7 +1584,38 @@
     const w = await loadStockfish();
     const m = CONFIG.modes[CONFIG.mode];
     const ver = SF_VERSIONS[CONFIG.sfVersion] || SF_VERSIONS.sf10;
-    const depth = Math.max(2, Math.min(18, m.depth + (ver.depth || 0)));
+    const MODE_PARAMS = {
+      m100: { elo: 0, skill: 0, depth: 1 },
+      m400: { elo: 0, skill: 1, depth: 2 },
+      m600: { elo: 0, skill: 2, depth: 3 },
+      m900: { elo: 0, skill: 4, depth: 5 },
+      m1200: { elo: 0, skill: 6, depth: 6 },
+      m1600: { elo: 1600, skill: 9, depth: 8 },
+      m2000: { elo: 2000, skill: 12, depth: 11 },
+      m2400: { elo: 2400, skill: 15, depth: 13 },
+      m2800: { elo: 2800, skill: 18, depth: 16 },
+      m3200: { elo: 0, skill: 20, depth: 20, full: true },
+      beginner: { elo: 0, skill: 1, depth: 2 },
+      casual: { elo: 0, skill: 3, depth: 3 },
+      intermediate: { elo: 0, skill: 5, depth: 5 },
+      strong: { elo: 0, skill: 10, depth: 9 },
+      master: { elo: 2400, skill: 15, depth: 13 },
+      grandmaster: { elo: 2800, skill: 18, depth: 16 }
+    };
+    const mp = MODE_PARAMS[CONFIG.mode] || MODE_PARAMS.m1200;
+    const depth = Math.max(1, Math.min(20, mp.depth + (ver.depth || 0)));
+    const W = (typeof w !== 'undefined' && w) ? w : (typeof sf !== 'undefined' && sf ? sf : null);
+    try {
+      if (W) {
+        W.postMessage('setoption name Skill Level value ' + mp.skill);
+        if (mp.elo >= 1320 && !mp.full) {
+          W.postMessage('setoption name UCI_LimitStrength value true');
+          W.postMessage('setoption name UCI_Elo value ' + mp.elo);
+        } else {
+          W.postMessage('setoption name UCI_LimitStrength value false');
+        }
+      }
+    } catch (e) {}
     const skillMap = { novice: 0, medium: 4, strong: 9, master: 14, grandmaster: 20 };
     const skill = skillMap[CONFIG.mode] != null ? skillMap[CONFIG.mode] : 9;
     const side = sideFromFen(fen);
@@ -2672,7 +2710,7 @@
     const pro = isPro();
     let changed = false, blocked = false;
     Array.from(sel.options).forEach(o => {
-      const lock = (o.value === 'master' || o.value === 'grandmaster');
+      const lock = (o.value === 'm2400' || o.value === 'm2800' || o.value === 'm3200');
       const want = lock && !pro;
       if (o.disabled !== want) { o.disabled = want; changed = true; }
       if (want && o.selected) blocked = true;
@@ -2891,4 +2929,36 @@
   }
   setInterval(tick, 900);
   tick();
+})();
+
+/* ---------- UI v11: закрытие по тапу на иконку ---------- */
+(function () {
+  if (window.__mcUi11) return;
+  window.__mcUi11 = true;
+  function hookLaunch() {
+    const l = document.getElementById('launcher');
+    const w = document.getElementById('win');
+    if (!l || !w || l.__mcHook) return;
+    l.__mcHook = true;
+    const prev = l.onclick;
+    l.onclick = function (ev) {
+      if (!w.hidden) {
+        try {
+          const lr = l.getBoundingClientRect(), wr = w.getBoundingClientRect();
+          const dx = (lr.left + lr.width / 2) - (wr.left + wr.width / 2);
+          const dy = (lr.top + lr.height / 2) - (wr.top + wr.height / 2);
+          const a = w.animate([
+            { transform: 'none', opacity: 1 },
+            { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.05)', opacity: 0.2 }
+          ], { duration: 200, easing: 'cubic-bezier(.4,0,.8,.4)', composite: 'add' });
+          a.onfinish = () => { w.hidden = true; };
+          setTimeout(() => { try { if (!w.hidden) w.hidden = true; } catch (e) {} }, 400);
+          return;
+        } catch (e) { w.hidden = true; return; }
+      }
+      if (prev) return prev.call(l, ev);
+    };
+  }
+  setInterval(hookLaunch, 700);
+  hookLaunch();
 })();
