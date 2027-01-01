@@ -2870,3 +2870,25 @@
   ensureBtn();
 })();
 })();
+
+/* ---------- UI v10: версия в настройках ---------- */
+(function () {
+  if (window.__mcUi10) return;
+  window.__mcUi10 = true;
+  const MC_VER = '1.1';
+  const st = document.createElement('style');
+  st.id = 'mongol-ui10';
+  st.textContent = '#mc-version{margin:16px 0 10px;text-align:center;color:var(--muted);font-size:11px;opacity:.85;user-select:none}';
+  (document.head || document.documentElement).appendChild(st);
+  function tick() {
+    const sec = document.getElementById('sec-settings');
+    if (!sec || document.getElementById('mc-version')) return;
+    const d = document.createElement('div');
+    d.id = 'mc-version';
+    const lang = (document.getElementById('lang') || {}).value || 'ru';
+    d.textContent = (lang === 'en' ? 'Current version – v' : 'Текущая версия – v') + MC_VER;
+    sec.appendChild(d);
+  }
+  setInterval(tick, 900);
+  tick();
+})();
