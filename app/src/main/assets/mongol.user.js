@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MongolClient — Chess.com (mobile)
 // @namespace    mongolclient
-// @version      2.4
+// @version      1.1
 // @description  Chess.com overlay: авто-анализ, eval-bar, стрелки, авто-ход, темы, ключи, Stockfish, аккаунты
 // @match        https://www.chess.com/*
 // @grant        GM_xmlhttpRequest
