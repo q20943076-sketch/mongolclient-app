@@ -1,0 +1,95 @@
+=== HEAD ===
+// ==UserScript==
+// @name         MongolClient — Chess.com (mobile)
+// @namespace    mongolclient
+// @version      1.1
+// @description  Chess.com overlay: авто-анализ, eval-bar, стрелки, авто-ход, темы, ключи, Stockfish, аккаунты
+// @match        https://www.chess.com/*
+// @grant        GM_xmlhttpRequest
+// @connect      mugen-ai.api-gate.cc
+// @connect      cdn.jsdelivr.net
+// @connect      api.chess.com
+// @connect      *
+// @run-at       document-idle
+=== SIZE ===
+  3013 162190 app/src/main/assets/mongol.user.js
+=== MARKERS ===
+15
+=== KEYS ===
+function mcCoordColor            : 1
+pickCoord\|COORDC\|coordOn       : 0
+function toggleWin               : 1
+__mcToggle                       : 0
+__mcUi13                         : 0
+MC_MODES                         : 4
+skillMap                         : 2
+function applyModeStyle          : 1
+go movetime\|go depth            : 1
+нет ходов                : 1
+function findChessComBoard       : 1
+function callStockfish           : 1
+function autoMove                : 0
+clock-player-turn                : 1
+MODE_PARAMS                      : 4
+=== BODIES ===
+--- mcCoordColor ---
+  function mcCoordColor(pair) {
+    const lum = (h) => {
+      const x = String(h).replace('#', '');
+      if (x.length !== 6) return 128;
+      const n = parseInt(x, 16);
+      return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+    };
+    if (lum(pair[1]) < 70) return (lum(pair[0]) > 70) ? pair[0] : '#9a9a9a';
+    return pair[1];
+  }
+--- paintCoords ---
+    const paintCoords = (scope) => {
+      if (!scope || !scope.querySelectorAll) return;
+      for (const el of scope.querySelectorAll('*')) {
+        if (String(el.className || '').indexOf('piece') >= 0) continue;
+        const t = (el.textContent || '').trim();
+        if (t.length === 1 && ((t >= 'a' && t <= 'h') || (t >= '1' && t <= '8'))) {
+          el.style.setProperty('color', cc, 'important');
+          el.style.setProperty('fill', cc, 'important');
+          skinTouched.push(el);
+        }
+      }
+    };
+    paintCoords(root);
+--- toggleWin ---
+  function toggleWin() {
+    const w = $('win');
+    if (!w) return;
+    if (!w.hidden) {
+      if (w.animate) {
+        try {
+          const l = $('launcher');
+          let dx = 0, dy = 0;
+          if (l) { const lr = l.getBoundingClientRect(), wr = w.getBoundingClientRect(); dx = (lr.left + lr.width / 2) - (wr.left + wr.width / 2); dy = (lr.top + lr.height / 2) - (wr.top + wr.height / 2); }
+          const a = w.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.05)', opacity: 0.2 }], { duration: 200, easing: 'cubic-bezier(.4,0,.8,.4)' });
+          a.onfinish = () => { try { w.hidden = true; } catch (e) {} };
+          setTimeout(() => { try { w.hidden = true; } catch (e) {} }, 420);
+          return;
+        } catch (e) {}
+      }
+      w.hidden = true;
+      return;
+    }
+    w.hidden = false;
+  }
+--- ui-modules ---
+2605:  if (window.__mcUi3) return;
+2606:  window.__mcUi3 = true;
+2744:  if (window.__mcUi4) return;
+2745:  window.__mcUi4 = true;
+2797:  if (window.__mcUi6) return;
+2798:  window.__mcUi6 = true;
+2837:  if (window.__mcUi8) return;
+2838:  window.__mcUi8 = true;
+2905:  if (window.__mcUi9) return;
+2906:  window.__mcUi9 = true;
+2963:  if (window.__mcUi10) return;
+2964:  window.__mcUi10 = true;
+2985:  if (window.__mcUi11) return;
+2986:  window.__mcUi11 = true;

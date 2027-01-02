@@ -775,7 +775,10 @@
     amoled: ['#161616', '#000000']
   };
   let skinTouched = [];
-  function mcCoordColor(pair) {
+  function mcCoordColor(pair, th) {
+    const COORDC = { nut: ['#b58 863','#f0d9b5'] };
+    const MAP = { nut: ['#b58863', '#f0d9b5'], lagoon: ['#6f8a96', '#dee3e6'], graphite: ['#5d646e', '#c9ced6'], purple: ['#7c55a0', '#e8ddf5'], bw: ['#9a9a9a', '#6a6a6a'], amoled: ['#8a8a8a', '#787878'] };
+    if (MAP[th]) return MAP[th];
     const lum = (h) => {
       const x = String(h).replace('#', '');
       if (x.length !== 6) return 128;
@@ -835,14 +838,30 @@
     root.style.setProperty('background-size', '100% 100%', 'important');
     root.style.setProperty('background-position', '0 0', 'important');
     const cc = mcCoordColor(pair);
+    const ccPair = (typeof mcCoordColor === 'function') ? mcCoordColor(pair, th) : null;
+    const br = root.getBoundingClientRect();
+    const cw = br.width / 8 || 1, ch = br.height / 8 || 1;
+    const pickCoord = (el) => {
+      try {
+        const r = el.getBoundingClientRect();
+        let col = Math.floor((r.left + r.width / 2 - br.left) / cw);
+        let row = Math.floor((r.top + r.height / 2 - br.top) / ch);
+        col = Math.max(0, Math.min(7, col));
+        row = Math.max(0, Math.min(7, row));
+        const onDark = ((col + row) % 2) === 1;
+        if (Array.isArray(ccPair) && ccPair.length === 2) return onDark ? ccPair[1] : ccPair[0];
+      } catch (e) {}
+      return (typeof ccPair === 'string') ? ccPair : cc;
+    };
     const paintCoords = (scope) => {
       if (!scope || !scope.querySelectorAll) return;
       for (const el of scope.querySelectorAll('*')) {
         if (String(el.className || '').indexOf('piece') >= 0) continue;
         const t = (el.textContent || '').trim();
         if (t.length === 1 && ((t >= 'a' && t <= 'h') || (t >= '1' && t <= '8'))) {
-          el.style.setProperty('color', cc, 'important');
-          el.style.setProperty('fill', cc, 'important');
+          const cc2 = pickCoord(el);
+          el.style.setProperty('color', cc2, 'important');
+          el.style.setProperty('fill', cc2, 'important');
           skinTouched.push(el);
         }
       }
@@ -1076,7 +1095,25 @@
       return;
     }
     w.hidden = false;
+    try {
+      w.classList.remove('mc-min');
+      const body = w.querySelector('.w-body'); if (body) { body.style.display = ''; body.style.overflow = ''; }
+      const bar = document.getElementById('savebar'); if (bar) bar.style.display = '';
+      const cs = getComputedStyle(w);
+      if (cs.transform && cs.transform !== 'none') {
+        const r0 = w.getBoundingClientRect();
+        w.style.left = r0.left + 'px'; w.style.top = r0.top + 'px';
+        w.style.right = 'auto'; w.style.bottom = 'auto'; w.style.margin = '0'; w.style.transform = 'none';
+      }
+      const l = $('launcher');
+      let dx = 0, dy = 0;
+      if (l) { const lr = l.getBoundingClientRect(), wr = w.getBoundingClientRect(); dx = (lr.left + lr.width / 2) - (wr.left + wr.width / 2); dy = (lr.top + lr.height / 2) - (wr.top + wr.height / 2); }
+      if (w.animate && isFinite(dx) && isFinite(dy)) {
+        w.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.05)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.9,.25,1)' });
+      }
+    } catch (e) {}
   }
+  window.__mcToggle = toggleWin;
 
   /* ---------- Парсинг доски ---------- */
   function pieceFromClassList(cl) {
