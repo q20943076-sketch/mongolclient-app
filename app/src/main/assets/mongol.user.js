@@ -1621,6 +1621,7 @@
     const side = sideFromFen(fen);
 
     return await new Promise((resolve, reject) => {
+      try { w.postMessage('stop'); } catch (e) {}
       const lines = new Map();
       let done = false;
       const finish = () => {
@@ -1629,7 +1630,7 @@
         w.removeEventListener('message', on);
         clearTimeout(to);
         let arr = [...lines.values()].filter(x => x.move);
-        if (!arr.length) { reject(new Error('партия окончена (нет ходов)')); return; }
+        if (!arr.length) { reject(new Error('нет ходов · fen=' + String(fen).slice(0, 70))); return; }
         arr.sort((a, b) => b.cp - a.cp);
         arr = arr.slice(0, CONFIG.candidateLimit);
         const mx = arr[0].cp;
