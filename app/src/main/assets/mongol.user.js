@@ -1591,16 +1591,16 @@
       m900: { elo: 0, skill: 4, depth: 5 },
       m1200: { elo: 0, skill: 6, depth: 6 },
       m1600: { elo: 1600, skill: 9, depth: 8 },
-      m2000: { elo: 2000, skill: 12, depth: 11 },
-      m2400: { elo: 2400, skill: 15, depth: 13 },
-      m2800: { elo: 2800, skill: 18, depth: 16 },
-      m3200: { elo: 0, skill: 20, depth: 20, full: true },
+      m2000: { elo: 2000, skill: 12, depth: 9, searchMs: 30000 },
+      m2400: { elo: 2400, skill: 15, depth: 10, searchMs: 40000 },
+      m2800: { elo: 2800, skill: 18, depth: 12, searchMs: 45000 },
+      m3200: { elo: 0, skill: 20, depth: 13, searchMs: 45000, full: true },
       beginner: { elo: 0, skill: 1, depth: 2 },
       casual: { elo: 0, skill: 3, depth: 3 },
       intermediate: { elo: 0, skill: 5, depth: 5 },
       strong: { elo: 0, skill: 10, depth: 9 },
-      master: { elo: 2400, skill: 15, depth: 13 },
-      grandmaster: { elo: 2800, skill: 18, depth: 16 }
+      master: { elo: 2400, skill: 15, depth: 10, searchMs: 40000 },
+      grandmaster: { elo: 2800, skill: 18, depth: 12, searchMs: 45000 }
     };
     const mp = MODE_PARAMS[CONFIG.mode] || MODE_PARAMS.m1200;
     const depth = Math.max(1, Math.min(20, mp.depth + (ver.depth || 0)));
@@ -1638,7 +1638,7 @@
         const cands = arr.map((x, i) => ({ move: x.move, prob: ex[i] / sum }));
         resolve({ move: arr[0].move, eval_cp: arr[0].cp, candidates: cands, delay_ms: 300 });
       };
-      const to = setTimeout(() => { try { w.postMessage('stop'); } catch (e) {} finish(); }, 20000);
+      const to = setTimeout(() => { try { w.postMessage('stop'); } catch (e) {} finish(); }, ((MODE_PARAMS[CONFIG.mode] || {}).searchMs || 20000));
       const on = e => {
         const line = typeof e.data === 'string' ? e.data : (e.data && e.data.data) || '';
         if (line.indexOf('info') === 0 && line.indexOf(' pv ') > 0) {
