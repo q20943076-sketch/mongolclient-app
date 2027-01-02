@@ -1176,16 +1176,25 @@
   function makeChessComAdapter(root) {
     const collectMap = () => {
       const map = new Map();
+      const pieces = new Map();
       const scan = (scope) => {
         if (!scope || !scope.querySelectorAll) return;
         for (const el of scope.querySelectorAll('[data-square], [class*="square-"]')) {
           const c = coordFromEl(el);
-          if (c && !map.has(c)) map.set(c, el);
+          if (!c) continue;
+          if (pieceFromEl(el)) { if (!pieces.has(c)) pieces.set(c, el); }
+          else if (!map.has(c)) map.set(c, el);
         }
       };
       scan(root);
       try { if (root.shadowRoot) scan(root.shadowRoot); } catch (e) {}
-      return map;
+      for (const key of Array.from(pieces.keys())) {
+        try {
+          const cs = getComputedStyle(pieces.get(key));
+          if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.55) pieces.delete(key);
+        } catch (e) {}
+      }
+      return { map: map, pieces: pieces };
     };
     const pieceFromEl = (el) => {
       let p = pieceFromClassList(el.classList);
@@ -1201,8 +1210,11 @@
       getBoardRect: () => root.getBoundingClientRect(),
       getEngineColor: () => orient(),
       getPlacement() {
-        const map = collectMap(); const grid = {};
-        for (const [sq, el] of map) { const p = pieceFromEl(el); if (p) grid[sq] = p; }
+        const cm = collectMap(); const grid = {};
+        for (const [sq, el] of cm.pieces) { const p = pieceFromEl(el); if (p) grid[sq] = p; }
+        let _wk = 0, _bk = 0, _wp = 0, _bp = 0;
+        for (const pv of Object.values(grid)) { if (pv === 'K') _wk++; if (pv === 'k') _bk++; if (pv === 'P') _wp++; if (pv === 'p') _bp++; }
+        if (_wk !== 1 || _bk !== 1 || _wp > 8 || _bp > 8) return null;
         const rows = [];
         for (let r = 8; r >= 1; r--) {
           let row = '', empty = 0;
@@ -1219,14 +1231,14 @@
         const rect = root.getBoundingClientRect();
         const clock = detectClockSide(rect, orient());
         if (clock) return clock;
-        const map = collectMap();
-        const mover = detectLastMover(root, map, pieceFromEl);
+        const cm = collectMap();
+        const mover = detectLastMover(root, cm.pieces, pieceFromEl);
         if (mover) return flipSide(mover);
         return null;
       },
       async autoMove(uci) {
-        const map = collectMap();
-        const fromEl = map.get(uci.slice(0, 2)), toEl = map.get(uci.slice(2, 4));
+        const cm = collectMap();
+        const fromEl = cm.pieces.get(uci.slice(0, 2)) || cm.map.get(uci.slice(0, 2)), toEl = cm.pieces.get(uci.slice(2, 4)) || cm.map.get(uci.slice(2, 4));
         if (!fromEl || !toEl) return false;
         const before = self.getPlacement();
         for (const kind of ['pointer', 'mouse', 'touch']) {
