@@ -1097,10 +1097,14 @@
       w.classList.remove('mc-min');
       const body = w.querySelector('.w-body'); if (body) { body.style.display = ''; body.style.overflow = ''; }
       const bar = document.getElementById('savebar'); if (bar) bar.style.display = '';
+      // Снимаем CSS-центрирование без чтения rect под transform:
+      // если элемент центрирован translate(-50%,-50%), просто фиксируем центр экрана.
       const cs = getComputedStyle(w);
       if (cs.transform && cs.transform !== 'none') {
-        const r0 = w.getBoundingClientRect();
-        w.style.left = r0.left + 'px'; w.style.top = r0.top + 'px';
+        const rw = w.offsetWidth || 320, rh = w.offsetHeight || 420;
+        const cx = Math.max(8, (window.innerWidth - rw) / 2);
+        const cy = Math.max(8, (window.innerHeight - rh) / 2);
+        w.style.left = cx + 'px'; w.style.top = cy + 'px';
         w.style.right = 'auto'; w.style.bottom = 'auto'; w.style.margin = '0'; w.style.transform = 'none';
       }
       const l = $('launcher');
