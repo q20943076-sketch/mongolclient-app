@@ -1058,9 +1058,24 @@
     makeDraggable(win, head, { resetTransform: true, skip: t => !!(t && t.closest && t.closest('button')) });
   }
   function toggleWin() {
-    const win = $('win'); if (!win) return;
-    win.hidden = !win.hidden;
-    if (!win.hidden) { applySavedPositions(); updateLicenseUI(); }
+    const w = $('win');
+    if (!w) return;
+    if (!w.hidden) {
+      if (w.animate) {
+        try {
+          const l = $('launcher');
+          let dx = 0, dy = 0;
+          if (l) { const lr = l.getBoundingClientRect(), wr = w.getBoundingClientRect(); dx = (lr.left + lr.width / 2) - (wr.left + wr.width / 2); dy = (lr.top + lr.height / 2) - (wr.top + wr.height / 2); }
+          const a = w.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.05)', opacity: 0.2 }], { duration: 200, easing: 'cubic-bezier(.4,0,.8,.4)' });
+          a.onfinish = () => { try { w.hidden = true; } catch (e) {} };
+          setTimeout(() => { try { w.hidden = true; } catch (e) {} }, 420);
+          return;
+        } catch (e) {}
+      }
+      w.hidden = true;
+      return;
+    }
+    w.hidden = false;
   }
 
   /* ---------- Парсинг доски ---------- */
@@ -1558,7 +1573,11 @@
       }
       const blob = new Blob([workerCode], { type: 'application/javascript' });
       const url = URL.createObjectURL(blob);
-      const w = new (WIN.Worker || Worker)(url);
+      const w = new (WIN.Worker || Worker)(url);      try {
+        window.__sfMsgCount = 0;
+        window.__sfLastMsg = '';
+        w.addEventListener('message', (evm) => { window.__sfMsgCount++; const dm = (typeof evm.data === 'string') ? evm.data : ''; if (dm) window.__sfLastMsg = dm.slice(0, 140); });
+      } catch (e) {}
       await new Promise((res, rej) => {
         const to = setTimeout(() => rej(new Error('stockfish init timeout')), 45000);
         const on = e => {
@@ -1590,17 +1609,17 @@
       m600: { elo: 0, skill: 2, depth: 3 },
       m900: { elo: 0, skill: 4, depth: 5 },
       m1200: { elo: 0, skill: 6, depth: 6 },
-      m1600: { elo: 1600, skill: 9, depth: 8 },
-      m2000: { elo: 2000, skill: 12, depth: 9, searchMs: 30000 },
-      m2400: { elo: 2400, skill: 15, depth: 10, searchMs: 40000 },
-      m2800: { elo: 2800, skill: 18, depth: 12, searchMs: 45000 },
-      m3200: { elo: 0, skill: 20, depth: 13, searchMs: 45000, full: true },
+      m1600: { elo: 1600, skill: 9, depth: 8, movetime: 900 },
+      m2000: { elo: 2000, skill: 12, depth: 9, searchMs: 30000, movetime: 1300 },
+      m2400: { elo: 2400, skill: 15, depth: 10, searchMs: 40000, movetime: 2000 },
+      m2800: { elo: 2800, skill: 18, depth: 12, searchMs: 45000, movetime: 2800 },
+      m3200: { elo: 0, skill: 20, depth: 13, searchMs: 45000, movetime: 4000, full: true },
       beginner: { elo: 0, skill: 1, depth: 2 },
       casual: { elo: 0, skill: 3, depth: 3 },
       intermediate: { elo: 0, skill: 5, depth: 5 },
       strong: { elo: 0, skill: 10, depth: 9 },
-      master: { elo: 2400, skill: 15, depth: 10, searchMs: 40000 },
-      grandmaster: { elo: 2800, skill: 18, depth: 12, searchMs: 45000 }
+      master: { elo: 2400, skill: 15, depth: 10, searchMs: 40000, movetime: 2000 },
+      grandmaster: { elo: 2800, skill: 18, depth: 12, searchMs: 45000, movetime: 2800 }
     };
     const mp = MODE_PARAMS[CONFIG.mode] || MODE_PARAMS.m1200;
     const depth = Math.max(1, Math.min(20, mp.depth + (ver.depth || 0)));
@@ -1630,7 +1649,7 @@
         w.removeEventListener('message', on);
         clearTimeout(to);
         let arr = [...lines.values()].filter(x => x.move);
-        if (!arr.length) { reject(new Error('нет ходов · fen=' + String(fen).slice(0, 70))); return; }
+        if (!arr.length) { reject(new Error('нет ходов · msg=' + (window.__sfMsgCount || 0) + ' · last=' + String(window.__sfLastMsg || '') + ' · fen=' + String(fen).slice(0, 50))); return; }
         arr.sort((a, b) => b.cp - a.cp);
         arr = arr.slice(0, CONFIG.candidateLimit);
         const mx = arr[0].cp;
@@ -1663,7 +1682,7 @@
       w.postMessage('setoption name MultiPV value ' + Math.max(CONFIG.candidateLimit, (MC_MODES[CONFIG.mode] && MC_MODES[CONFIG.mode].mpv) || 0));
       w.postMessage('setoption name Skill Level value ' + skill);
       w.postMessage('position fen ' + fen);
-      w.postMessage('go depth ' + depth);
+      w.postMessage((MODE_PARAMS[CONFIG.mode] && MODE_PARAMS[CONFIG.mode].movetime) ? ('go movetime ' + MODE_PARAMS[CONFIG.mode].movetime) : ('go depth ' + depth));
     });
   }
 
@@ -2972,7 +2991,7 @@
           a.onfinish = () => { w.hidden = true; };
           setTimeout(() => { try { if (!w.hidden) w.hidden = true; } catch (e) {} }, 400);
           return;
-        } catch (e) { w.hidden = true; return; }
+        } catch (e) { if (prev) return prev.call(l, ev); w.hidden = true; return; }
       }
       if (prev) return prev.call(l, ev);
     };
