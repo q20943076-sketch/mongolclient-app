@@ -776,7 +776,6 @@
   };
   let skinTouched = [];
   function mcCoordColor(pair, th) {
-    const COORDC = { nut: ['#b58 863','#f0d9b5'] };
     const MAP = { nut: ['#b58863', '#f0d9b5'], lagoon: ['#6f8a96', '#dee3e6'], graphite: ['#5d646e', '#c9ced6'], purple: ['#7c55a0', '#e8ddf5'], bw: ['#9a9a9a', '#6a6a6a'], amoled: ['#8a8a8a', '#787878'] };
     if (MAP[th]) return MAP[th];
     const lum = (h) => {
@@ -837,7 +836,6 @@
     root.style.setProperty('background-image', 'url(' + applyBoardSkin.cache[ckey] + ')', 'important');
     root.style.setProperty('background-size', '100% 100%', 'important');
     root.style.setProperty('background-position', '0 0', 'important');
-    const cc = mcCoordColor(pair);
     const ccPair = (typeof mcCoordColor === 'function') ? mcCoordColor(pair, th) : null;
     const br = root.getBoundingClientRect();
     const cw = br.width / 8 || 1, ch = br.height / 8 || 1;
